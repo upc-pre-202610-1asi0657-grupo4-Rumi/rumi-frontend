@@ -48,9 +48,18 @@
   color: var(--mist);
 }
 
-.auth-visual img {
-  display: block;
-  width: 100%;
+.visual-art {
+  position: relative;
+  aspect-ratio: 934 / 643;
+  overflow: hidden;
+}
+
+.visual-art img {
+  /* The illustration starts at (21, 404) in the 976 × 1073 source. */
+  position: absolute;
+  inset-block-start: calc(-100% * 404 / 643);
+  inset-inline-start: calc(-100% * 21 / 934);
+  width: calc(100% * 976 / 934);
   height: auto;
 }
 
