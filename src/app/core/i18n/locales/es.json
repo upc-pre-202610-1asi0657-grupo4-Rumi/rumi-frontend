@@ -45,9 +45,10 @@
       "description": "Elige una nueva contraseña para tu cuenta de Rumi.",
       "action": "Guardar contraseña"
     },
-    "visualTitle": "Monitoreo estructural sísmico",
-    "visualDescription": "Mediciones y alertas para conocer cómo responde tu edificio.",
-    "visualAlt": "Ilustración de un edificio residencial con tres sensores y una gráfica de monitoreo.",
+    "visualTitle": "La salud de tu edificio,",
+    "visualTitleSecondLine": "en tiempo real",
+    "visualDescription": "Monitoreo continuo con sensores IoT y plataforma SaaS para la seguridad de tu comunidad.",
+    "visualAlt": "Ilustración de un edificio residencial con tres sensores IoT y una gráfica de monitoreo.",
     "fullName": "Nombre completo",
     "email": "Correo electrónico",
     "password": "Contraseña",
