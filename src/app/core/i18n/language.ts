@@ -4,11 +4,13 @@ import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
-import en from './locales/en.json';
-import es from './locales/es.json';
 
 export type Language = 'es' | 'en';
 const storageKey = 'rumi.language';
+const dictionaries = {
+  es: () => import('./locales/es.json').then(({ default: values }) => values),
+  en: () => import('./locales/en.json').then(({ default: values }) => values),
+};
 
 function initialLanguage(): Language {
   try {
@@ -25,17 +27,21 @@ export class Languages {
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
   private readonly state = signal<Language>(initialLanguage());
+  private readonly loaded = new Set<Language>();
+  private request = 0;
   readonly current = this.state.asReadonly();
   readonly locale = () => (this.current() === 'es' ? 'es-PE' : 'en-US');
 
   async initialize(): Promise<void> {
-    this.translate.setTranslation('es', es);
-    this.translate.setTranslation('en', en);
+    await this.load('es');
     await firstValueFrom(this.translate.setFallbackLang('es'));
     await this.use(this.current());
   }
 
   async use(language: Language): Promise<void> {
+    const request = ++this.request;
+    await this.load(language);
+    if (request !== this.request) return;
     await firstValueFrom(this.translate.use(language));
     this.document.documentElement.lang = language;
     this.state.set(language);
@@ -44,6 +50,12 @@ export class Languages {
     } catch {
       // The language switch also works without storage.
     }
+  }
+
+  private async load(language: Language): Promise<void> {
+    if (this.loaded.has(language)) return;
+    this.translate.setTranslation(language, await dictionaries[language]());
+    this.loaded.add(language);
   }
 }
 

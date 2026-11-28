@@ -17,7 +17,16 @@
     "userMenu": "User menu",
     "signOut": "Sign out",
     "backHome": "Back to home",
-    "retry": "Try again"
+    "retry": "Try again",
+    "limaTime": "(Lima time)",
+    "all": "All",
+    "refresh": "Refresh",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "reason": "Reason",
+    "demoData": "Demo data",
+    "save": "Save",
+    "continue": "Continue"
   },
   "auth": {
     "login": {
@@ -71,7 +80,8 @@
     "email": "Enter a valid email address.",
     "passwordRequired": "Enter your password.",
     "password": "Use at least 8 characters and at most 72 bytes.",
-    "confirmation": "Enter the same password again."
+    "confirmation": "Enter the same password again.",
+    "required": "Check this required field."
   },
   "demo": {
     "access": "Demo access",
@@ -95,10 +105,6 @@
     "resetLink": "The password reset link is invalid or expired."
   },
   "status": {
-    "invitation": {
-      "title": "Building invitation",
-      "description": "You’ll be able to accept invitations in Phase 2."
-    },
     "offline": {
       "title": "You’re offline",
       "description": "Check your connection to get back to Rumi."
@@ -113,24 +119,18 @@
     }
   },
   "roles": {
-    "selectedBuilding": "Selected building",
     "building": {
       "name": "Building administration",
       "title": "Building overview",
       "noSelection": "No building",
-      "readyTitle": "Your building in Rumi",
-      "readyDescription": "Monitoring and alerts will be available in the next phase.",
       "emptyTitle": "You don’t manage any buildings yet",
       "emptyDescription": "Register the building you manage to get started.",
-      "action": "Register your building",
-      "setupPending": "Building registration will be available in Phase 1."
+      "action": "Register your building"
     },
     "resident": {
       "name": "Resident portal",
       "title": "Resident home",
       "noSelection": "No building",
-      "readyTitle": "Your building in Rumi",
-      "readyDescription": "Alerts and resident resources will be available in Phase 2.",
       "emptyTitle": "You haven’t joined a building yet",
       "emptyDescription": "Use the invitation link sent by your building administrator.",
       "action": "Join with your invitation"
@@ -138,9 +138,286 @@
     "platform": {
       "name": "Platform administration",
       "title": "Platform overview",
-      "noSelection": "No operational access",
-      "emptyTitle": "Rumi administration",
-      "emptyDescription": "Platform controls and auditing will be available in Phase 3."
+      "noSelection": "No operational access"
     }
+  },
+  "dashboard": {
+    "status": "Building status",
+    "scope": "Summary based on alerts and sensor status.",
+    "normal": "No reported anomalies",
+    "watch": "Under observation",
+    "anomaly": "Anomaly detected",
+    "notEvaluated": "Not evaluated",
+    "activeAlerts": "Open alerts",
+    "sensorHealth": "Sensor health",
+    "sensorsActive": "Active sensors",
+    "noOpenAlerts": "There are no open alerts.",
+    "trends": "Structural trends",
+    "noTrends": "Natural frequency and interstory drift are not available yet.",
+    "reading": "Reading",
+    "baseline": "Baseline",
+    "frequency": "Natural frequency (Hz)",
+    "drift": "Interstory drift (%)",
+    "table": "View chart data",
+    "date": "Date"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "description": "Review the anomalies reported for your building.",
+    "scope": "Alerts show building observations. Consult your building plan and instructions from the authorities when deciding what to do. A structural engineer can assess damage.",
+    "statusFilter": "Status",
+    "severityFilter": "Severity",
+    "emptyTitle": "No alerts match these filters",
+    "emptyDescription": "Change filters to view other alerts.",
+    "followGuidance": "Refer to your building’s plan and guidance from the authorities.",
+    "plan": "View evacuation plan",
+    "acknowledge": "Acknowledge alert",
+    "resolve": "Resolve alert",
+    "confirm": {
+      "acknowledge": "The alert will be marked as acknowledged.",
+      "resolve": "Confirm that you have completed your review of this alert."
+    },
+    "source": {
+      "SEISMIC_RISK": "Source: correlation with an IGP report",
+      "THRESHOLD_EXCEEDED": "Source: building sensors"
+    },
+    "severity": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High",
+      "CRITICAL": "Critical"
+    },
+    "status": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    }
+  },
+  "invites": {
+    "title": "Residents and invitations",
+    "description": "Create an individual link for an owner or tenant.",
+    "new": "New invitation",
+    "occupancyLabel": "Occupancy type",
+    "occupancy": {
+      "OWNER": "Owner",
+      "TENANT": "Tenant"
+    },
+    "create": "Create invitation",
+    "ready": "Invitation ready to share",
+    "oneTime": "Copy or share this link before closing. It is shown when the invitation is created.",
+    "qr": "Invitation QR code",
+    "copy": "Copy link",
+    "share": "Share on WhatsApp",
+    "copied": "Link copied.",
+    "copyError": "Copy the link directly from the text.",
+    "history": "Building invitations",
+    "empty": "There are no invitations yet.",
+    "expires": "Expires",
+    "status": {
+      "PENDING": "Pending",
+      "USED": "Used",
+      "EXPIRED": "Expired"
+    },
+    "syncPending": "Access is still syncing. Try again."
+  },
+  "buildings": {
+    "settingsTitle": "Building and sensors",
+    "new": "Register your building",
+    "created": "The building was registered. Continue when access has synced.",
+    "fields": {
+      "name": "Building name",
+      "address": "Address",
+      "floors": "Number of floors",
+      "constructionYear": "Construction year",
+      "units": "Number of apartments"
+    },
+    "sensors": "Sensors",
+    "noSensors": "This building has no registered sensors yet.",
+    "sensorType": {
+      "ACCELEROMETER": "Accelerometer",
+      "INCLINOMETER": "Inclinometer"
+    },
+    "sensorStatus": {
+      "PENDING": "Pending",
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "deactivate": "Deactivate sensor",
+    "activate": "Activate sensor",
+    "thresholds": "Configure thresholds",
+    "addSensor": "Register sensor",
+    "zone": "Zone",
+    "sensorTypeLabel": "Sensor type",
+    "warningValue": "Warning threshold",
+    "criticalValue": "Critical threshold",
+    "thresholdRule": "The critical value must be higher than the warning value.",
+    "confirmSensor": "The sensor status will be updated."
+  },
+  "billing": {
+    "title": "Subscription",
+    "description": "Plans are billed per building and include VAT.",
+    "plan": {
+      "MONTHLY": "Monthly",
+      "ANNUAL": "Annual"
+    },
+    "featured": "Best value",
+    "sensorLimit": "Up to {{ limit }} sensors",
+    "choose": "Choose plan",
+    "confirmPlan": "The selected plan will be saved for this building.",
+    "current": "Subscription status",
+    "expires": "Expires",
+    "demoCheckout": "Simulate payment",
+    "confirmDemo": "The demo payment will update demo data only.",
+    "paymentPending": "The external checkout integration is pending.",
+    "noSubscription": "No subscription is linked in this session.",
+    "history": "Payment history",
+    "noPayments": "There are no payments to display.",
+    "receipt": "View receipt",
+    "reference": "Reference",
+    "result": "Checkout return",
+    "resultDescription": "Review the subscription status and payment history to verify the result.",
+    "status": {
+      "PENDING_PAYMENT": "Payment pending",
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "checkout": "Continue to payment",
+    "confirmCheckout": "We’ll open the Mercado Pago checkout."
+  },
+  "seismic": {
+    "title": "Recent earthquakes",
+    "sync": "Last sync",
+    "syncUnavailable": "The service did not report a sync time.",
+    "empty": "No earthquakes are available.",
+    "magnitude": "Magnitude",
+    "depth": "Depth",
+    "map": "Epicenter map",
+    "reportMap": "Report a map issue",
+    "openMap": "Load map",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "join": {
+    "title": "Building invitation",
+    "accepted": "Invitation accepted. You can now open the building portal.",
+    "missing": "Paste the link provided by your building administrator.",
+    "link": "Invitation link",
+    "invalid": "Enter a valid Rumi invitation link.",
+    "signInFirst": "Sign in as a resident or create an account to continue.",
+    "role": "Only a resident account can accept this invitation.",
+    "ready": "Confirm that you want to join the building in this invitation.",
+    "accept": "Accept invitation",
+    "notFound": "We couldn’t find this invitation. Check the link.",
+    "used": "This invitation has already been used. Request a new link.",
+    "expired": "This invitation expired. Request a new link."
+  },
+  "profile": {
+    "title": "My profile",
+    "account": "Account",
+    "resident": "Resident account",
+    "notifications": "Notifications",
+    "pushPending": "You can set browser permission. Delivery will become available when the notification service is connected.",
+    "permission": "Request permission",
+    "push": {
+      "granted": "The browser granted permission.",
+      "denied": "The browser blocked permission. You can change it in site settings.",
+      "default": "Permission is still pending.",
+      "unavailable": "This browser cannot request notifications here."
+    }
+  },
+  "safety": {
+    "results": "Checklist results",
+    "checklist": "Post-earthquake checklist",
+    "noResults": "There are no responses yet.",
+    "resultsUnavailable": "The service does not provide checklist results yet.",
+    "itemsCompleted": "{{ checked }} of {{ total }} items checked",
+    "submit": "Submit checklist",
+    "submitted": "Checklist submitted",
+    "plan": "Evacuation plan",
+    "edit": "Edit plan",
+    "routes": "Evacuation routes",
+    "routeDescription": "Route description",
+    "addRoute": "Add route",
+    "points": "Assembly points",
+    "pointName": "Assembly point name",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "addPoint": "Add assembly point",
+    "updated": "Last updated",
+    "openMap": "Open location in map",
+    "editUnavailable": "The service does not support editing the plan yet.",
+    "noPlan": "This building has no published plan yet",
+    "noPlanDescription": "Ask your building administrator about routes and assembly points."
+  },
+  "maintenance": {
+    "report": "Report damage",
+    "reportDescription": "Record what you observed so the building administrator can review it.",
+    "description": "Describe the damage you observed",
+    "photo": "Photo of the damage",
+    "demoPhoto": "The demo simulates uploading the photo.",
+    "uploadPending": "Submission will be available once photo uploads are connected.",
+    "invalidPhoto": "Select a JPEG, PNG, or WebP image up to 5 MB.",
+    "send": "Send report",
+    "sent": "Report submitted",
+    "title": "Inspections and damage",
+    "inspections": "Inspections",
+    "noInspections": "There are no scheduled inspections.",
+    "start": "Start inspection",
+    "complete": "Complete inspection",
+    "findings": "View findings",
+    "schedule": "Schedule inspection",
+    "engineer": "Engineer’s name",
+    "scheduleDate": "Date and time (Lima)",
+    "reports": "Damage reports",
+    "noReports": "There are no damage reports.",
+    "review": "Mark under review",
+    "resolve": "Resolve report",
+    "confirm": "The record status will be updated.",
+    "status": {
+      "PENDING": "Pending",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REPORTED": "Reported",
+      "UNDER_REVIEW": "Under review",
+      "RESOLVED": "Resolved"
+    },
+    "unassessed": "Awaiting assessment"
+  },
+  "platform": {
+    "overview": "Platform overview",
+    "buildings": "Buildings",
+    "users": "Users",
+    "subscriptions": "Subscriptions",
+    "audit": "Audit",
+    "support": "Support",
+    "unavailable": "Platform operations will be available when the administration service is connected.",
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "REVOKED": "Revoked"
+    },
+    "administrator": "Administrator",
+    "action": {
+      "suspend": "Suspend building",
+      "activate": "Reactivate building",
+      "changeAdmin": "Change administrator",
+      "revoke": "Revoke access",
+      "restore": "Restore access",
+      "openSupport": "Start support session",
+      "closeSupport": "End support session"
+    },
+    "role": {
+      "ADMINISTRATOR": "Building administrator",
+      "RESIDENT": "Resident"
+    },
+    "auditTitle": "Audit log",
+    "noAudit": "There are no recorded operations yet.",
+    "supportPolicy": "You can view the building in read-only mode for 15 minutes. The reason and access are recorded.",
+    "readOnly": "Read only",
+    "auditNotice": "Enter a reason. This operation will be recorded in the audit log."
   }
 }

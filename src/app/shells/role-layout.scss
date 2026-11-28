@@ -27,6 +27,8 @@ mat-sidenav.compact {
 }
 
 .sidebar-nav {
+  display: grid;
+  gap: 0.3rem;
   padding: 0.65rem;
 }
 
@@ -37,11 +39,15 @@ mat-sidenav.compact {
   gap: 0.7rem;
   padding: 0.55rem 0.75rem;
   border-radius: 0.7rem;
-  background: var(--tint);
+  background: transparent;
   color: var(--primary);
   font-size: 0.93rem;
   font-weight: 800;
   text-decoration: none;
+}
+
+.sidebar-home.is-current {
+  background: var(--tint);
 }
 
 .compact .sidebar-home {

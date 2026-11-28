@@ -42,9 +42,8 @@ export const routes: Routes = [
   },
   {
     path: 'invitation',
-    title: 'status.invitation.title',
-    data: { status: 'invitation' },
-    loadComponent: statusPage,
+    title: 'join.title',
+    loadComponent: () => import('./shells/public/invitation-page').then((m) => m.InvitationPage),
   },
   {
     path: 'offline',

@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use './app/shared/operations';
 
 html {
   @include mat.theme(

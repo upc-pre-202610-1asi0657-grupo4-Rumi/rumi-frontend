@@ -26,20 +26,25 @@
       }
     </a>
     <nav class="sidebar-nav" [attr.aria-label]="'common.mainNavigation' | translate">
-      <a
-        [routerLink]="home"
-        class="sidebar-home"
-        [attr.aria-label]="'common.overview' | translate"
-        aria-current="page"
-        (click)="closeDrawer()"
-      >
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 11.5 12 4l9 7.5M5 10v10h14V10m-9 10v-6h4v6" />
-        </svg>
-        @if (!compact() || mobile()) {
-          <span>{{ 'common.overview' | translate }}</span>
-        }
-      </a>
+      @for (item of navigation(); track item.label) {
+        <a
+          [routerLink]="item.path"
+          class="sidebar-home"
+          routerLinkActive="is-current"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [attr.aria-label]="item.label | translate"
+          [title]="item.label | translate"
+          (click)="closeDrawer()"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="item.icon" />
+          </svg>
+          @if (!compact() || mobile()) {
+            <span>{{ item.label | translate }}</span>
+          }
+        </a>
+      }
     </nav>
   </mat-sidenav>
 

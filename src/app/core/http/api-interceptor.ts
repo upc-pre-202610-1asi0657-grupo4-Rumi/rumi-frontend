@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, defer, finalize, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SessionStore } from '../auth/session-store';
+import { inlineHttpErrors } from './gateway';
 import { errorKey } from './error-copy';
 import { LoadingService } from './loading-service';
 import { Notifications } from '../../shared/presentation/notifications';
@@ -16,6 +17,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const sessions = inject(SessionStore);
   const router = inject(Router);
   const notifications = inject(Notifications);
+  const inline = request.context.get(inlineHttpErrors);
   const publicAuth = request.url.startsWith(base + '/authentication/');
   const requestSession = sessions.session();
   const token = publicAuth ? null : sessions.current()?.token;
@@ -34,10 +36,10 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
           sessions.set(null);
           notifications.show('errors.sessionExpired');
           void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
-        } else if (error.status === 403) {
+        } else if (error.status === 403 && !inline) {
           notifications.show('errors.forbidden');
           void router.navigate(['/403']);
-        } else if (error.status !== 401) {
+        } else if (error.status !== 401 && !inline) {
           notifications.show(errorKey(error));
         }
       }

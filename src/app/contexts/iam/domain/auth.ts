@@ -49,6 +49,7 @@ export function isCurrentSession(value: unknown, now = Date.now()): value is Ses
 }
 
 export function returnUrlForRole(url: string | null, role: Role): string {
+  if (url === '/invitation') return url;
   const home = roleHome[role];
   if (!url || /^\/\/|[\\\u0000-\u001f]/.test(url)) return home;
 

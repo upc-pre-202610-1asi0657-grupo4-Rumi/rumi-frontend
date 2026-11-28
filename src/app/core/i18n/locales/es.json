@@ -17,7 +17,16 @@
     "userMenu": "Menú de usuario",
     "signOut": "Cerrar sesión",
     "backHome": "Volver al inicio",
-    "retry": "Volver a intentar"
+    "retry": "Volver a intentar",
+    "limaTime": "(hora de Lima)",
+    "all": "Todos",
+    "refresh": "Actualizar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "reason": "Motivo",
+    "demoData": "Datos de demostración",
+    "save": "Guardar",
+    "continue": "Continuar"
   },
   "auth": {
     "login": {
@@ -71,7 +80,8 @@
     "email": "Ingresa un correo electrónico válido.",
     "passwordRequired": "Ingresa tu contraseña.",
     "password": "Usa al menos 8 caracteres y como máximo 72 bytes.",
-    "confirmation": "Repite la misma contraseña."
+    "confirmation": "Repite la misma contraseña.",
+    "required": "Revisa este campo obligatorio."
   },
   "demo": {
     "access": "Acceso de demostración",
@@ -95,10 +105,6 @@
     "resetLink": "El enlace de recuperación no es válido o ya venció."
   },
   "status": {
-    "invitation": {
-      "title": "Invitación de edificio",
-      "description": "La aceptación de invitaciones estará disponible en la Fase 2."
-    },
     "offline": {
       "title": "Estás sin conexión",
       "description": "Verifica tu conexión para volver a acceder a Rumi."
@@ -113,24 +119,18 @@
     }
   },
   "roles": {
-    "selectedBuilding": "Edificio seleccionado",
     "building": {
       "name": "Administración de edificios",
       "title": "Resumen del edificio",
       "noSelection": "Sin edificio",
-      "readyTitle": "Tu edificio en Rumi",
-      "readyDescription": "El monitoreo y las alertas se incorporarán en la siguiente fase.",
       "emptyTitle": "Aún no administras edificios",
       "emptyDescription": "Registra el edificio que administras para empezar.",
-      "action": "Registra tu edificio",
-      "setupPending": "El registro de edificios estará disponible en la Fase 1."
+      "action": "Registra tu edificio"
     },
     "resident": {
       "name": "Portal de residentes",
       "title": "Inicio del residente",
       "noSelection": "Sin edificio",
-      "readyTitle": "Tu edificio en Rumi",
-      "readyDescription": "Las alertas y los recursos para residentes se incorporarán en la Fase 2.",
       "emptyTitle": "Aún no estás vinculado a un edificio",
       "emptyDescription": "Usa el enlace que te envió tu administrador para unirte.",
       "action": "Únete con tu invitación"
@@ -138,9 +138,286 @@
     "platform": {
       "name": "Administración de plataforma",
       "title": "Resumen de plataforma",
-      "noSelection": "Sin acceso operativo",
-      "emptyTitle": "Administración de Rumi",
-      "emptyDescription": "Los controles de plataforma y auditoría se incorporarán en la Fase 3."
+      "noSelection": "Sin acceso operativo"
     }
+  },
+  "dashboard": {
+    "status": "Estado del edificio",
+    "scope": "Resumen basado en las alertas y el estado de los sensores.",
+    "normal": "Sin anomalías notificadas",
+    "watch": "En observación",
+    "anomaly": "Anomalía detectada",
+    "notEvaluated": "Sin evaluación",
+    "activeAlerts": "Alertas abiertas",
+    "sensorHealth": "Salud de los sensores",
+    "sensorsActive": "Sensores activos",
+    "noOpenAlerts": "No hay alertas abiertas.",
+    "trends": "Tendencias estructurales",
+    "noTrends": "La frecuencia natural y la deriva aún no están disponibles.",
+    "reading": "Lectura",
+    "baseline": "Línea base",
+    "frequency": "Frecuencia natural (Hz)",
+    "drift": "Deriva entre pisos (%)",
+    "table": "Ver datos del gráfico",
+    "date": "Fecha"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "description": "Consulta las anomalías notificadas para tu edificio.",
+    "scope": "Las alertas muestran observaciones del edificio. Para decidir cómo actuar, consulta el plan de tu edificio y las indicaciones de las autoridades. Un ingeniero estructural puede evaluar los daños.",
+    "statusFilter": "Estado",
+    "severityFilter": "Severidad",
+    "emptyTitle": "Sin alertas para estos filtros",
+    "emptyDescription": "Cambia los filtros para consultar otros avisos.",
+    "followGuidance": "Consulta el plan del edificio y las indicaciones de las autoridades.",
+    "plan": "Ver plan de evacuación",
+    "acknowledge": "Reconocer alerta",
+    "resolve": "Resolver alerta",
+    "confirm": {
+      "acknowledge": "La alerta quedará marcada como reconocida.",
+      "resolve": "Confirma que terminaste la revisión de esta alerta."
+    },
+    "source": {
+      "SEISMIC_RISK": "Fuente: correlación con reporte del IGP",
+      "THRESHOLD_EXCEEDED": "Fuente: sensores del edificio"
+    },
+    "severity": {
+      "LOW": "Baja",
+      "MEDIUM": "Media",
+      "HIGH": "Alta",
+      "CRITICAL": "Crítica"
+    },
+    "status": {
+      "OPEN": "Abierta",
+      "ACKNOWLEDGED": "Reconocida",
+      "RESOLVED": "Resuelta"
+    }
+  },
+  "invites": {
+    "title": "Residentes e invitaciones",
+    "description": "Genera un enlace individual para un propietario o inquilino.",
+    "new": "Nueva invitación",
+    "occupancyLabel": "Tipo de ocupación",
+    "occupancy": {
+      "OWNER": "Propietario",
+      "TENANT": "Inquilino"
+    },
+    "create": "Crear invitación",
+    "ready": "Invitación lista para compartir",
+    "oneTime": "Copia o comparte el enlace antes de cerrar. Solo se muestra al generar la invitación.",
+    "qr": "Código QR de la invitación",
+    "copy": "Copiar enlace",
+    "share": "Compartir por WhatsApp",
+    "copied": "Enlace copiado.",
+    "copyError": "Copia el enlace directamente desde el texto.",
+    "history": "Invitaciones del edificio",
+    "empty": "Aún no hay invitaciones.",
+    "expires": "Vence",
+    "status": {
+      "PENDING": "Pendiente",
+      "USED": "Usada",
+      "EXPIRED": "Vencida"
+    },
+    "syncPending": "El acceso aún se está sincronizando. Inténtalo de nuevo."
+  },
+  "buildings": {
+    "settingsTitle": "Edificio y sensores",
+    "new": "Registra tu edificio",
+    "created": "El edificio fue registrado. Continúa cuando el acceso se haya sincronizado.",
+    "fields": {
+      "name": "Nombre del edificio",
+      "address": "Dirección",
+      "floors": "Número de pisos",
+      "constructionYear": "Año de construcción",
+      "units": "Número de departamentos"
+    },
+    "sensors": "Sensores",
+    "noSensors": "Este edificio aún no tiene sensores registrados.",
+    "sensorType": {
+      "ACCELEROMETER": "Acelerómetro",
+      "INCLINOMETER": "Inclinómetro"
+    },
+    "sensorStatus": {
+      "PENDING": "Pendiente",
+      "ACTIVE": "Activo",
+      "INACTIVE": "Inactivo"
+    },
+    "deactivate": "Desactivar sensor",
+    "activate": "Activar sensor",
+    "thresholds": "Configurar umbrales",
+    "addSensor": "Registrar sensor",
+    "zone": "Zona",
+    "sensorTypeLabel": "Tipo de sensor",
+    "warningValue": "Umbral de advertencia",
+    "criticalValue": "Umbral crítico",
+    "thresholdRule": "El valor crítico debe ser mayor que el valor de advertencia.",
+    "confirmSensor": "Se actualizará el estado del sensor."
+  },
+  "billing": {
+    "title": "Suscripción",
+    "description": "Planes por edificio con IGV incluido.",
+    "plan": {
+      "MONTHLY": "Mensual",
+      "ANNUAL": "Anual"
+    },
+    "featured": "Más conveniente",
+    "sensorLimit": "Hasta {{ limit }} sensores",
+    "choose": "Elegir plan",
+    "confirmPlan": "La selección quedará registrada para este edificio.",
+    "current": "Estado de la suscripción",
+    "expires": "Vence",
+    "demoCheckout": "Simular pago",
+    "confirmDemo": "El pago de demostración actualizará únicamente los datos del modo demo.",
+    "paymentPending": "El checkout externo está pendiente de conexión.",
+    "noSubscription": "No hay una suscripción vinculada en esta sesión.",
+    "history": "Historial de pagos",
+    "noPayments": "No hay pagos disponibles.",
+    "receipt": "Ver comprobante",
+    "reference": "Referencia",
+    "result": "Regreso del checkout",
+    "resultDescription": "Consulta el historial y el estado de la suscripción para verificar el resultado.",
+    "status": {
+      "PENDING_PAYMENT": "Pago pendiente",
+      "ACTIVE": "Activa",
+      "EXPIRED": "Vencida",
+      "CANCELLED": "Cancelada",
+      "APPROVED": "Aprobado",
+      "REJECTED": "Rechazado"
+    },
+    "checkout": "Continuar al pago",
+    "confirmCheckout": "Abriremos el portal de pago de Mercado Pago."
+  },
+  "seismic": {
+    "title": "Sismos recientes",
+    "sync": "Última sincronización",
+    "syncUnavailable": "El servicio no informó la hora de última sincronización.",
+    "empty": "No hay sismos disponibles.",
+    "magnitude": "Magnitud",
+    "depth": "Profundidad",
+    "map": "Mapa de epicentros",
+    "reportMap": "Reportar un problema en el mapa",
+    "openMap": "Cargar mapa",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
+  },
+  "join": {
+    "title": "Invitación al edificio",
+    "accepted": "Aceptaste la invitación. Ya puedes entrar al portal del edificio.",
+    "missing": "Pega el enlace que te envió la administración de tu edificio.",
+    "link": "Enlace de invitación",
+    "invalid": "Ingresa un enlace de invitación válido de Rumi.",
+    "signInFirst": "Inicia sesión como residente o crea una cuenta para continuar.",
+    "role": "Solo una cuenta de residente puede aceptar esta invitación.",
+    "ready": "Confirma que quieres unirte al edificio de esta invitación.",
+    "accept": "Aceptar invitación",
+    "notFound": "No encontramos la invitación. Verifica el enlace.",
+    "used": "Esta invitación ya fue utilizada. Solicita un enlace nuevo.",
+    "expired": "Esta invitación venció. Solicita un enlace nuevo."
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "account": "Cuenta",
+    "resident": "Cuenta de residente",
+    "notifications": "Notificaciones",
+    "pushPending": "Puedes configurar el permiso del navegador. El envío de notificaciones se habilitará cuando esté conectado el servicio.",
+    "permission": "Solicitar permiso",
+    "push": {
+      "granted": "El navegador concedió el permiso.",
+      "denied": "El navegador bloqueó el permiso. Puedes cambiarlo en la configuración del sitio.",
+      "default": "El permiso sigue pendiente.",
+      "unavailable": "El navegador no permite solicitar notificaciones aquí."
+    }
+  },
+  "safety": {
+    "results": "Resultados del checklist",
+    "checklist": "Checklist post-sismo",
+    "noResults": "Todavía no hay respuestas.",
+    "resultsUnavailable": "El servicio aún no ofrece consulta de respuestas.",
+    "itemsCompleted": "{{ checked }} de {{ total }} puntos marcados",
+    "submit": "Enviar checklist",
+    "submitted": "Checklist enviado",
+    "plan": "Plan de evacuación",
+    "edit": "Editar plan",
+    "routes": "Rutas de evacuación",
+    "routeDescription": "Descripción de la ruta",
+    "addRoute": "Agregar ruta",
+    "points": "Puntos de reunión",
+    "pointName": "Nombre del punto de reunión",
+    "latitude": "Latitud",
+    "longitude": "Longitud",
+    "addPoint": "Agregar punto",
+    "updated": "Última actualización",
+    "openMap": "Abrir ubicación en el mapa",
+    "editUnavailable": "La edición del plan aún no está disponible en el servicio.",
+    "noPlan": "El edificio aún no tiene un plan publicado",
+    "noPlanDescription": "Consulta las rutas y los puntos de reunión con la administración de tu edificio."
+  },
+  "maintenance": {
+    "report": "Reportar un daño",
+    "reportDescription": "Registra lo que observaste para que la administración pueda revisarlo.",
+    "description": "Describe el daño observado",
+    "photo": "Foto del daño",
+    "demoPhoto": "La demostración simula la carga de la foto.",
+    "uploadPending": "El envío estará disponible cuando se conecte la carga de fotos.",
+    "invalidPhoto": "Selecciona una imagen JPEG, PNG o WebP de hasta 5 MB.",
+    "send": "Enviar reporte",
+    "sent": "Reporte enviado",
+    "title": "Inspecciones y daños",
+    "inspections": "Inspecciones",
+    "noInspections": "No hay inspecciones programadas.",
+    "start": "Iniciar inspección",
+    "complete": "Completar inspección",
+    "findings": "Ver hallazgos",
+    "schedule": "Programar inspección",
+    "engineer": "Nombre del ingeniero",
+    "scheduleDate": "Fecha y hora (Lima)",
+    "reports": "Reportes de daños",
+    "noReports": "No hay reportes de daños.",
+    "review": "Marcar en revisión",
+    "resolve": "Resolver reporte",
+    "confirm": "Se actualizará el estado del registro.",
+    "status": {
+      "PENDING": "Pendiente",
+      "IN_PROGRESS": "En curso",
+      "COMPLETED": "Completada",
+      "CANCELLED": "Cancelada",
+      "REPORTED": "Reportado",
+      "UNDER_REVIEW": "En revisión",
+      "RESOLVED": "Resuelto"
+    },
+    "unassessed": "Pendiente de evaluación"
+  },
+  "platform": {
+    "overview": "Resumen de plataforma",
+    "buildings": "Edificios",
+    "users": "Usuarios",
+    "subscriptions": "Suscripciones",
+    "audit": "Auditoría",
+    "support": "Soporte",
+    "unavailable": "Las operaciones de plataforma estarán disponibles cuando se conecte el servicio de administración.",
+    "status": {
+      "ACTIVE": "Activo",
+      "SUSPENDED": "Suspendido",
+      "REVOKED": "Revocado"
+    },
+    "administrator": "Administrador",
+    "action": {
+      "suspend": "Suspender edificio",
+      "activate": "Reactivar edificio",
+      "changeAdmin": "Cambiar administrador",
+      "revoke": "Revocar acceso",
+      "restore": "Restaurar acceso",
+      "openSupport": "Iniciar sesión de soporte",
+      "closeSupport": "Cerrar sesión de soporte"
+    },
+    "role": {
+      "ADMINISTRATOR": "Administrador de edificio",
+      "RESIDENT": "Residente"
+    },
+    "auditTitle": "Registro de auditoría",
+    "noAudit": "Todavía no hay operaciones registradas.",
+    "supportPolicy": "Puedes consultar el edificio en modo de solo lectura durante 15 minutos. El motivo y el acceso quedan registrados.",
+    "readOnly": "Solo lectura",
+    "auditNotice": "Escribe el motivo. La operación quedará registrada en la auditoría."
   }
 }
