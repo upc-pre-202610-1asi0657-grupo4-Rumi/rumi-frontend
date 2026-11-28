@@ -1,0 +1,68 @@
+.auth-content {
+  display: grid;
+  gap: 1.15rem;
+  width: 100%;
+  max-width: 31rem;
+  margin-inline: auto;
+}
+
+.auth-copy h1 {
+  max-width: 12em;
+}
+
+.auth-copy p {
+  margin-top: 0.55rem;
+  color: var(--muted);
+}
+
+form,
+.auth-links {
+  display: grid;
+  gap: 0.85rem;
+}
+
+form > button {
+  min-height: 3rem;
+}
+
+form mat-spinner {
+  display: inline-block;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+.form-link {
+  justify-self: end;
+}
+
+.auth-links {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: center;
+}
+
+.auth-links a,
+.form-link a {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.demo-accounts {
+  border: 1px solid var(--edge);
+  border-radius: 0.85rem;
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+}
+
+.demo-accounts summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}

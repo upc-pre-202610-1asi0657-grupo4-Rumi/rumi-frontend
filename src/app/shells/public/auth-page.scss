@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  flex: 1;
+}
+
+.auth-header,
+.auth-layout {
+  width: min(100% - 2 * var(--page-gutter), 74rem);
+  margin-inline: auto;
+}
+
+.auth-header {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-layout {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+}
+
+.auth-visual {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--primary);
+  border-radius: 1.5rem;
+  background: var(--deep);
+  color: var(--white);
+  box-shadow: var(--soft-shadow);
+}
+
+.visual-copy {
+  display: grid;
+  gap: 0.55rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.visual-copy h2 {
+  color: inherit;
+  max-width: 16ch;
+}
+
+.visual-copy p {
+  color: var(--mist);
+}
+
+.auth-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 54rem) {
+  .auth-layout {
+    grid-template-columns: 0.94fr 1.06fr;
+  }
+
+  .auth-visual {
+    display: block;
+  }
+}

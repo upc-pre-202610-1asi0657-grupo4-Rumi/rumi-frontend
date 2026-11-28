@@ -1,0 +1,60 @@
+<header class="auth-header">
+  <a routerLink="/" class="wordmark" [attr.aria-label]="'common.appName' | translate">
+    <img
+      src="assets/brand/rumi-logo.png"
+      width="2508"
+      height="627"
+      [alt]="'common.appName' | translate"
+    />
+  </a>
+  <rumi-language-switch />
+</header>
+
+<main id="main-content" tabindex="-1" class="auth-layout">
+  <rumi-auth-form />
+
+  <aside class="auth-visual">
+    <div class="visual-copy">
+      <h2>{{ 'auth.visualTitle' | translate }}</h2>
+      <p>{{ 'auth.visualDescription' | translate }}</p>
+    </div>
+    <svg viewBox="0 0 420 330" aria-hidden="true">
+      <defs>
+        <pattern id="auth-grid" width="21" height="21" patternUnits="userSpaceOnUse">
+          <path d="M21 0H0v21" fill="none" stroke="#276065" stroke-width=".8" />
+        </pattern>
+      </defs>
+      <rect width="420" height="330" fill="url(#auth-grid)" />
+      <path
+        d="m54 256 143-57 176 39-142 70zM77 268l143-64m-114 75 141-64m-109 78 141-70m-151 0 163 37m-127-52 163 37"
+        fill="none"
+        stroke="#6b9c9d"
+        opacity=".65"
+      />
+      <path d="m123 226 109 27V82L123 54z" fill="#24595b" stroke="#86b3b4" />
+      <path d="m232 253 62-42V40l-62 42z" fill="#124b4d" stroke="#86b3b4" />
+      <path d="m123 54 62-37 109 23-62 42z" fill="#316b6d" stroke="#86b3b4" />
+      <path
+        d="m123 86 109 27 62-42m-171 47 109 27 62-42m-171 47 109 27 62-42m-171 47 109 27 62-42m-171 47 109 27 62-42m-135-128v171m40-161v172m57-174v172"
+        fill="none"
+        stroke="#6b9c9d"
+      />
+      <path
+        d="m263 71 50 13h55m-105 67 50 13h55m-105 67 50 13h55"
+        fill="none"
+        stroke="#b5d8d7"
+        stroke-dasharray="3 5"
+      />
+      <g fill="#b5d8d7" fill-opacity=".24" stroke="#b5d8d7">
+        <circle cx="263" cy="71" r="11" />
+        <circle cx="263" cy="151" r="11" />
+        <circle cx="263" cy="231" r="11" />
+      </g>
+      <g fill="#fff">
+        <circle cx="263" cy="71" r="4" />
+        <circle cx="263" cy="151" r="4" />
+        <circle cx="263" cy="231" r="4" />
+      </g>
+    </svg>
+  </aside>
+</main>

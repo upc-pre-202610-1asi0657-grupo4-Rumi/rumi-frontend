@@ -1,0 +1,145 @@
+{
+  "common": {
+    "appName": "Rumi",
+    "skip": "Skip to content",
+    "loading": "Loading",
+    "close": "Close",
+    "scope": "Rumi is not an official early warning system. It complements SASPe and does not replace an assessment by a structural engineer.",
+    "language": "Language",
+    "spanish": "Spanish",
+    "english": "English",
+    "es": "ES",
+    "en": "EN",
+    "mainNavigation": "Main navigation",
+    "overview": "Overview",
+    "menu": "Menu",
+    "building": "Building",
+    "buildingOption": "Building {{ number }}",
+    "userMenu": "User menu",
+    "signOut": "Sign out",
+    "backHome": "Back to home",
+    "retry": "Try again"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "description": "Access the portal to review your building’s information.",
+      "action": "Sign in"
+    },
+    "administrator": {
+      "title": "Create your administrator account",
+      "description": "Sign up to start managing a building in Rumi.",
+      "action": "Create account"
+    },
+    "resident": {
+      "title": "Create your resident account",
+      "description": "Once your account is ready, you can use your building invitation.",
+      "action": "Create account"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter your account email to request a password reset link.",
+      "action": "Request link"
+    },
+    "reset": {
+      "title": "Change your password",
+      "description": "Choose a new password for your Rumi account.",
+      "action": "Save password"
+    },
+    "visualTitle": "Seismic structural monitoring",
+    "visualDescription": "Measurements and alerts help you understand how your building responds.",
+    "fullName": "Full name",
+    "email": "Email address",
+    "password": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "forgotLink": "Forgot your password?",
+    "accountOptions": "Account options",
+    "registerAdministrator": "Sign up as an administrator",
+    "registerResident": "Sign up as a resident",
+    "backToLogin": "Back to sign in",
+    "registered": "Your account is ready. You can now sign in.",
+    "recoverySent": "If the email address is registered, you’ll receive a password reset link.",
+    "requestAnotherLink": "Request another link",
+    "passwordUpdated": "Password updated."
+  },
+  "validation": {
+    "name": "Enter your full name, up to 100 characters.",
+    "email": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "password": "Use at least 8 characters and at most 72 bytes.",
+    "confirmation": "Enter the same password again."
+  },
+  "demo": {
+    "access": "Demo access",
+    "administrator": "Building administrator",
+    "resident": "Resident",
+    "newResident": "Resident without a building",
+    "platform": "Platform administrator",
+    "platformSupport": "Platform support",
+    "resetLink": "Open demo recovery link"
+  },
+  "errors": {
+    "unexpected": "Something went wrong. Please try again.",
+    "connection": "Check your connection and try again.",
+    "invalidData": "Check the information you entered.",
+    "credentials": "The email address or password is incorrect.",
+    "sessionExpired": "Your session ended. Sign in again.",
+    "forbidden": "Your account cannot access this section.",
+    "emailInUse": "An account already uses that email address.",
+    "conflict": "The request conflicts with the current data.",
+    "tryLater": "Wait a moment before trying again.",
+    "resetLink": "The password reset link is invalid or expired."
+  },
+  "status": {
+    "invitation": {
+      "title": "Building invitation",
+      "description": "You’ll be able to accept invitations in Phase 2."
+    },
+    "offline": {
+      "title": "You’re offline",
+      "description": "Check your connection to get back to Rumi."
+    },
+    "forbidden": {
+      "title": "Access restricted",
+      "description": "Your account lacks permission to open this page."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "description": "Check the address or return to the home page."
+    }
+  },
+  "roles": {
+    "selectedBuilding": "Selected building",
+    "building": {
+      "name": "Building administration",
+      "title": "Building overview",
+      "noSelection": "No building",
+      "readyTitle": "Your building in Rumi",
+      "readyDescription": "Monitoring and alerts will be available in the next phase.",
+      "emptyTitle": "You don’t manage any buildings yet",
+      "emptyDescription": "Register the building you manage to get started.",
+      "action": "Register your building",
+      "setupPending": "Building registration will be available in Phase 1."
+    },
+    "resident": {
+      "name": "Resident portal",
+      "title": "Resident home",
+      "noSelection": "No building",
+      "readyTitle": "Your building in Rumi",
+      "readyDescription": "Alerts and resident resources will be available in Phase 2.",
+      "emptyTitle": "You haven’t joined a building yet",
+      "emptyDescription": "Use the invitation link sent by your building administrator.",
+      "action": "Join with your invitation"
+    },
+    "platform": {
+      "name": "Platform administration",
+      "title": "Platform overview",
+      "noSelection": "No operational access",
+      "emptyTitle": "Rumi administration",
+      "emptyDescription": "Platform controls and auditing will be available in Phase 3."
+    }
+  }
+}
