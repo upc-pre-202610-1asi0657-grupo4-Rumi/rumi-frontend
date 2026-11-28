@@ -47,6 +47,7 @@
     },
     "visualTitle": "Monitoreo estructural sísmico",
     "visualDescription": "Mediciones y alertas para conocer cómo responde tu edificio.",
+    "visualAlt": "Ilustración de un edificio residencial con tres sensores y una gráfica de monitoreo.",
     "fullName": "Nombre completo",
     "email": "Correo electrónico",
     "password": "Contraseña",

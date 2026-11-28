@@ -47,6 +47,7 @@
     },
     "visualTitle": "Seismic structural monitoring",
     "visualDescription": "Measurements and alerts help you understand how your building responds.",
+    "visualAlt": "Illustration of a residential building with three sensors and a monitoring chart.",
     "fullName": "Full name",
     "email": "Email address",
     "password": "Password",
