@@ -1,0 +1,146 @@
+{
+  "common": {
+    "appName": "Rumi",
+    "skip": "Saltar al contenido",
+    "loading": "Cargando",
+    "close": "Cerrar",
+    "language": "Idioma",
+    "spanish": "Español",
+    "english": "Inglés",
+    "es": "ES",
+    "en": "EN",
+    "mainNavigation": "Menú principal",
+    "overview": "Resumen",
+    "menu": "Menú",
+    "building": "Edificio",
+    "buildingOption": "Edificio {{ number }}",
+    "userMenu": "Menú de usuario",
+    "signOut": "Cerrar sesión",
+    "backHome": "Volver al inicio",
+    "retry": "Volver a intentar"
+  },
+  "auth": {
+    "login": {
+      "title": "Iniciar sesión",
+      "description": "Accede al portal para consultar la información de tu edificio.",
+      "action": "Iniciar sesión"
+    },
+    "administrator": {
+      "title": "Crea tu cuenta de administrador",
+      "description": "Regístrate para comenzar a administrar un edificio en Rumi.",
+      "action": "Crear cuenta"
+    },
+    "resident": {
+      "title": "Crea tu cuenta de residente",
+      "description": "Una vez que tengas tu cuenta, podrás usar la invitación de tu edificio.",
+      "action": "Crear cuenta"
+    },
+    "forgot": {
+      "title": "Recupera tu contraseña",
+      "description": "Ingresa el correo de tu cuenta para solicitar un enlace de recuperación.",
+      "action": "Solicitar enlace"
+    },
+    "reset": {
+      "title": "Cambia tu contraseña",
+      "description": "Elige una nueva contraseña para tu cuenta de Rumi.",
+      "action": "Guardar contraseña"
+    },
+    "visualTitle": "La salud de tu edificio,",
+    "visualTitleSecondLine": "en tiempo real",
+    "visualDescription": "Monitoreo continuo con sensores IoT y plataforma SaaS para la seguridad de tu comunidad.",
+    "visualAlt": "Ilustración de un edificio residencial con puntos de monitoreo IoT y una gráfica de monitoreo.",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Repite la contraseña",
+    "showPassword": "Mostrar",
+    "hidePassword": "Ocultar",
+    "forgotLink": "¿Olvidaste tu contraseña?",
+    "accountOptions": "Opciones de cuenta",
+    "registerAdministrator": "Registrarme como administrador",
+    "registerResident": "Registrarme como residente",
+    "backToLogin": "Volver a iniciar sesión",
+    "registered": "Cuenta creada. Ya puedes iniciar sesión.",
+    "recoverySent": "Si el correo corresponde a una cuenta, recibirás un enlace para restablecer la contraseña.",
+    "requestAnotherLink": "Solicitar otro enlace",
+    "passwordUpdated": "Contraseña actualizada."
+  },
+  "validation": {
+    "name": "Ingresa tu nombre completo, con un máximo de 100 caracteres.",
+    "email": "Ingresa un correo electrónico válido.",
+    "passwordRequired": "Ingresa tu contraseña.",
+    "password": "Usa al menos 8 caracteres y como máximo 72 bytes.",
+    "confirmation": "Repite la misma contraseña."
+  },
+  "demo": {
+    "access": "Acceso de demostración",
+    "administrator": "Administrador",
+    "resident": "Residente",
+    "newResident": "Residente sin edificio",
+    "platform": "Plataforma",
+    "platformSupport": "Soporte de plataforma",
+    "resetLink": "Abrir enlace de recuperación de prueba"
+  },
+  "errors": {
+    "unexpected": "Ocurrió un error. Inténtalo de nuevo.",
+    "connection": "Verifica tu conexión e inténtalo de nuevo.",
+    "invalidData": "Revisa los datos ingresados.",
+    "credentials": "El correo o la contraseña son incorrectos.",
+    "sessionExpired": "Tu sesión terminó. Vuelve a iniciar sesión.",
+    "forbidden": "Tu cuenta no tiene acceso a esta sección.",
+    "emailInUse": "Ya existe una cuenta con ese correo.",
+    "conflict": "La solicitud entra en conflicto con los datos actuales.",
+    "tryLater": "Espera un momento antes de volver a intentarlo.",
+    "resetLink": "El enlace de recuperación no es válido o ya venció."
+  },
+  "status": {
+    "invitation": {
+      "title": "Invitación de edificio",
+      "description": "La aceptación de invitaciones estará disponible en la Fase 2."
+    },
+    "offline": {
+      "title": "Estás sin conexión",
+      "description": "Verifica tu conexión para volver a acceder a Rumi."
+    },
+    "forbidden": {
+      "title": "Acceso restringido",
+      "description": "Tu cuenta no tiene permisos para abrir esta página."
+    },
+    "notFound": {
+      "title": "Página no encontrada",
+      "description": "Verifica la dirección o vuelve al inicio."
+    }
+  },
+  "roles": {
+    "selectedBuilding": "Edificio seleccionado",
+    "building": {
+      "name": "Administración de edificios",
+      "title": "Resumen del edificio",
+      "noSelection": "Sin edificio",
+      "readyTitle": "Tu edificio en Rumi",
+      "readyDescription": "El monitoreo y las alertas se incorporarán en la siguiente fase.",
+      "emptyTitle": "Aún no administras edificios",
+      "emptyDescription": "Registra el edificio que administras para empezar.",
+      "action": "Registra tu edificio",
+      "setupPending": "El registro de edificios estará disponible en la Fase 1."
+    },
+    "resident": {
+      "name": "Portal de residentes",
+      "title": "Inicio del residente",
+      "noSelection": "Sin edificio",
+      "readyTitle": "Tu edificio en Rumi",
+      "readyDescription": "Las alertas y los recursos para residentes se incorporarán en la Fase 2.",
+      "emptyTitle": "Aún no estás vinculado a un edificio",
+      "emptyDescription": "Usa el enlace que te envió tu administrador para unirte.",
+      "action": "Únete con tu invitación"
+    },
+    "platform": {
+      "name": "Administración de plataforma",
+      "title": "Resumen de plataforma",
+      "noSelection": "Sin acceso operativo",
+      "emptyTitle": "Administración de Rumi",
+      "emptyDescription": "Los controles de plataforma y auditoría se incorporarán en la Fase 3."
+    }
+  }
+}

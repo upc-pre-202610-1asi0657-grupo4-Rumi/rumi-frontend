@@ -1,0 +1,22 @@
+<a class="skip-link" href="#main-content" (click)="skip($event)">{{ 'common.skip' | translate }}</a>
+@if (loading.busy()) {
+  <mat-progress-bar
+    mode="indeterminate"
+    class="request-progress"
+    [attr.aria-label]="'common.loading' | translate"
+  />
+}
+@if (!online()) {
+  <div class="offline-banner" role="status">{{ 'status.offline.title' | translate }}</div>
+}
+<router-outlet />
+<footer class="site-footer">
+  <a routerLink="/" [attr.aria-label]="'common.appName' | translate" class="wordmark">
+    <img
+      src="assets/brand/rumi-logo.png"
+      width="2508"
+      height="627"
+      [alt]="'common.appName' | translate"
+    />
+  </a>
+</footer>

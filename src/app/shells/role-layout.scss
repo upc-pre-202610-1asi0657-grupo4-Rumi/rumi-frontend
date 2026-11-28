@@ -1,0 +1,90 @@
+:host {
+  display: block;
+  flex: 1;
+}
+
+.role-layout {
+  min-height: calc(100svh - 6rem);
+  background: var(--surface);
+}
+
+mat-sidenav {
+  width: 15rem;
+  border-right: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--white);
+}
+
+mat-sidenav.compact {
+  width: 4.75rem;
+}
+
+.sidebar-logo {
+  min-height: 4.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-nav {
+  padding: 0.65rem;
+}
+
+.sidebar-home {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--tint);
+  color: var(--primary);
+  font-size: 0.93rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.compact .sidebar-home {
+  justify-content: center;
+}
+
+.role-topbar {
+  min-height: 4.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem var(--page-gutter);
+  border-bottom: 1px solid var(--edge);
+  background: var(--white);
+}
+
+.building-select {
+  width: min(100%, 15.5rem);
+  min-width: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 0.55rem;
+}
+
+.role-content {
+  width: min(100%, 74rem);
+  margin-inline: auto;
+  padding: clamp(1.65rem, 5vw, 3.5rem) var(--page-gutter);
+}
+
+@media (max-width: 34rem) {
+  .role-topbar {
+    flex-wrap: wrap;
+    align-content: center;
+    padding-inline: 0.85rem;
+  }
+
+  .building-select {
+    width: 100%;
+    order: 1;
+  }
+}
