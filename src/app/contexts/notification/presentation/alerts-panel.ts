@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { gatewayError } from '../../../core/http/gateway';
 import { TranslatePipe } from '@ngx-translate/core';
+import { errorKey } from '../../../core/http/error-copy';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
 import { confirmDecision } from '../../../shared/presentation/decision-dialog';
@@ -156,15 +157,18 @@ export class AlertsPanel {
     buildingId: this.buildingId(),
     alertId: this.alertId(),
   }));
-  protected readonly data = loadResource(this.query, ({ buildingId, alertId }) =>
-    alertId
-      ? this.gateway.details(alertId).pipe(
-          map((alert) => {
-            if (alert.buildingId !== buildingId) throw gatewayError(404);
-            return [alert];
-          }),
-        )
-      : this.gateway.list(buildingId),
+  protected readonly data = loadResource(
+    this.query,
+    ({ buildingId, alertId }) =>
+      alertId
+        ? this.gateway.details(alertId).pipe(
+            map((alert) => {
+              if (alert.buildingId !== buildingId) throw gatewayError(404);
+              return [alert];
+            }),
+          )
+        : this.gateway.list(buildingId),
+    (error) => errorKey(error, 'alert'),
   );
   private readonly all = computed(() => {
     const state = this.data.state();

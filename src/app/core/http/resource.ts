@@ -1,12 +1,18 @@
 import { DestroyRef, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, defer, finalize, map, of, startWith, switchMap } from 'rxjs';
-import { errorKey } from './error-copy';
+import { errorKey, retryAfterSeconds } from './error-copy';
 
 export type LoadState<T> =
-  { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; key: string };
+  | { status: 'loading' }
+  | { status: 'ready'; data: T }
+  | { status: 'error'; key: string; params?: Record<string, number> };
 
-export function loadResource<P, T>(source: Signal<P>, load: (value: P) => Observable<T>) {
+export function loadResource<P, T>(
+  source: Signal<P>,
+  load: (value: P) => Observable<T>,
+  message = errorKey,
+) {
   const revision = signal(0);
   const request = computed(() => [source(), revision()] as const);
   const pending: LoadState<T> = { status: 'loading' };
@@ -15,9 +21,14 @@ export function loadResource<P, T>(source: Signal<P>, load: (value: P) => Observ
       switchMap(([value]) =>
         defer(() => load(value)).pipe(
           map((data): LoadState<T> => ({ status: 'ready', data })),
-          catchError((error: unknown) =>
-            of<LoadState<T>>({ status: 'error', key: errorKey(error) }),
-          ),
+          catchError((error: unknown) => {
+            const seconds = retryAfterSeconds(error);
+            return of<LoadState<T>>(
+              seconds === null
+                ? { status: 'error', key: message(error) }
+                : { status: 'error', key: 'errors.retryAfter', params: { seconds } },
+            );
+          }),
           startWith(pending),
         ),
       ),

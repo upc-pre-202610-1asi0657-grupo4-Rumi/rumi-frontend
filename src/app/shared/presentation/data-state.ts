@@ -18,7 +18,7 @@ import { LoadState } from '../../core/http/resource';
     @if (state(); as current) {
       @if (current.status === 'error') {
         <div class="surface-card">
-          <p role="alert">{{ current.key | translate }}</p>
+          <p role="alert">{{ current.key | translate: current.params }}</p>
           <button mat-stroked-button type="button" (click)="retry.emit()">
             {{ 'common.retry' | translate }}
           </button>

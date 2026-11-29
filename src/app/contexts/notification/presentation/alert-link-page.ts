@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, tap } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
+import { errorKey } from '../../../core/http/error-copy';
 import { loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
 import { AlertGateway } from '../application/alert-gateway';
@@ -27,23 +28,26 @@ export class AlertLinkPage {
     this.route.paramMap.pipe(map((params) => params.get('alertId') ?? '')),
     { requireSync: true },
   );
-  protected readonly data = loadResource(this.id, (id) =>
-    this.api.details(id).pipe(
-      tap((alert) => {
-        const session = this.sessions.current();
-        if (
-          !session ||
-          session.role === 'PLATFORM_ADMIN' ||
-          !session.buildingIds.includes(alert.buildingId)
-        ) {
-          void this.router.navigate(['/403'], { replaceUrl: true });
-          return;
-        }
-        const root = session.role === 'ADMINISTRATOR' ? '/building' : '/resident';
-        void this.router.navigate([root, alert.buildingId, 'alerts', alert.id], {
-          replaceUrl: true,
-        });
-      }),
-    ),
+  protected readonly data = loadResource(
+    this.id,
+    (id) =>
+      this.api.details(id).pipe(
+        tap((alert) => {
+          const session = this.sessions.current();
+          if (
+            !session ||
+            session.role === 'PLATFORM_ADMIN' ||
+            !session.buildingIds.includes(alert.buildingId)
+          ) {
+            void this.router.navigate(['/403'], { replaceUrl: true });
+            return;
+          }
+          const root = session.role === 'ADMINISTRATOR' ? '/building' : '/resident';
+          void this.router.navigate([root, alert.buildingId, 'alerts', alert.id], {
+            replaceUrl: true,
+          });
+        }),
+      ),
+    (error) => errorKey(error, 'alert'),
   );
 }
