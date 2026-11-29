@@ -21,8 +21,9 @@ import { tokenFromFragment } from '../../../core/auth/token-fragment';
 import { ErrorContext, errorKey, retryAfterSeconds } from '../../../core/http/error-copy';
 import { applyFieldErrors } from '../../../core/http/field-errors';
 import { Notifications } from '../../../shared/presentation/notifications';
+import { planDestination, planFromParam } from '../../billing/application/plan-onboarding';
 import { AuthFacade } from '../application/auth-facade';
-import { returnUrlForRole } from '../domain/auth';
+import { returnUrlForRole, roleHome } from '../domain/auth';
 
 export type AuthMode = 'login' | 'administrator' | 'resident' | 'forgot' | 'reset';
 
@@ -74,6 +75,7 @@ export class AuthForm {
   protected readonly demos = this.demoAccess?.options ?? [];
   protected readonly returnQuery = {
     returnUrl: this.route.snapshot.queryParamMap.get('returnUrl'),
+    plan: planFromParam(this.route.snapshot.queryParamMap.get('plan')),
   };
   protected readonly resetToken =
     this.mode === 'reset'
@@ -156,10 +158,14 @@ export class AuthForm {
         this.execute(
           this.auth.signIn({ email, password }),
           (session) => {
-            void this.router.navigateByUrl(
-              returnUrlForRole(this.returnQuery.returnUrl, session.role),
-              { replaceUrl: true },
-            );
+            const target = returnUrlForRole(this.returnQuery.returnUrl, session.role);
+            const plan = this.returnQuery.plan;
+            const setup = target === roleHome[session.role] ? planDestination(session, plan) : null;
+            if (setup) {
+              void this.router.navigate(setup, { queryParams: { plan }, replaceUrl: true });
+            } else {
+              void this.router.navigateByUrl(target, { replaceUrl: true });
+            }
           },
           'login',
         );

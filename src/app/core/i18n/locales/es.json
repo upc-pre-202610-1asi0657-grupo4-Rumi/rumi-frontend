@@ -294,7 +294,8 @@
       "REJECTED": "Rechazado"
     },
     "checkout": "Continuar al pago",
-    "confirmCheckout": "Abriremos el portal de pago de Mercado Pago."
+    "confirmCheckout": "Abriremos el portal de pago de Mercado Pago.",
+    "selectedPlan": "Plan seleccionado"
   },
   "seismic": {
     "title": "Sismos recientes",

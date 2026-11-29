@@ -151,6 +151,11 @@
   overflow-wrap: anywhere;
   font-size: 0.875rem;
 }
+.selected-plan {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .chart-frame {
   position: relative;
   height: clamp(13rem, 22vw, 19rem);

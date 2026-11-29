@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorKey } from '../../../core/http/error-copy';
 import { applyFieldErrors } from '../../../core/http/field-errors';
 import { actionState } from '../../../core/http/resource';
+import { planFromParam } from '../../billing/application/plan-onboarding';
 import { AuthFacade } from '../../iam/application/auth-facade';
 import { BuildingGateway } from '../application/building-gateway';
 import { refreshMembership } from '../application/membership-refresh';
@@ -77,6 +78,7 @@ export class BuildingCreate {
   private readonly api = inject(BuildingGateway);
   private readonly auth = inject(AuthFacade);
   private readonly router = inject(Router);
+  private readonly plan = planFromParam(inject(ActivatedRoute).snapshot.queryParamMap.get('plan'));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly createTask = actionState();
   protected readonly syncTask = actionState();
@@ -122,7 +124,13 @@ export class BuildingCreate {
     if (!id) return;
     this.syncTask.run(
       () => refreshMembership(this.auth, id),
-      () => void this.router.navigate(['/building', id]),
+      () => {
+        if (this.plan)
+          void this.router.navigate(['/building', id, 'billing'], {
+            queryParams: { plan: this.plan },
+          });
+        else void this.router.navigate(['/building', id]);
+      },
     );
   }
 }

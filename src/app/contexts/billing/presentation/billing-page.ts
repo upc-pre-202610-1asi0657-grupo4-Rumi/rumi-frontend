@@ -2,7 +2,8 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { routeBuildingId } from '../../../core/http/building-route';
@@ -12,6 +13,7 @@ import { DataState } from '../../../shared/presentation/data-state';
 import { confirmDecision } from '../../../shared/presentation/decision-dialog';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
+import { planFromParam } from '../application/plan-onboarding';
 import { PlanCode, Subscription } from '../domain/billing';
 
 @Component({
@@ -31,8 +33,15 @@ import { PlanCode, Subscription } from '../domain/billing';
         @if (state.status === 'ready') {
           <div class="portal-grid">
             @for (plan of state.data.plans; track plan.id) {
-              <article class="surface-card" [class.featured-plan]="plan.code === 'ANNUAL'">
+              <article
+                class="surface-card"
+                [class.featured-plan]="plan.code === 'ANNUAL'"
+                [class.selected-plan]="plan.code === preferredPlan()"
+              >
                 <h2>{{ 'billing.plan.' + plan.code | translate }}</h2>
+                @if (plan.code === preferredPlan()) {
+                  <span class="badge" role="status">{{ 'billing.selectedPlan' | translate }}</span>
+                }
                 @if (plan.code === 'ANNUAL') {
                   <span class="badge">{{ 'billing.featured' | translate }}</span>
                 }
@@ -120,6 +129,10 @@ export class BillingPage {
   protected readonly checkoutTitle =
     this.payment.mode === 'demo' ? 'billing.demoCheckout' : 'billing.checkout';
   protected readonly id = routeBuildingId();
+  protected readonly preferredPlan = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((params) => planFromParam(params.get('plan')))),
+    { initialValue: null },
+  );
   protected readonly task = actionState();
   protected readonly data = loadResource(this.id, (id) =>
     forkJoin({

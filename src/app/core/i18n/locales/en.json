@@ -294,7 +294,8 @@
       "REJECTED": "Rejected"
     },
     "checkout": "Continue to payment",
-    "confirmCheckout": "We’ll open the Mercado Pago checkout."
+    "confirmCheckout": "We’ll open the Mercado Pago checkout.",
+    "selectedPlan": "Selected plan"
   },
   "seismic": {
     "title": "Recent earthquakes",
