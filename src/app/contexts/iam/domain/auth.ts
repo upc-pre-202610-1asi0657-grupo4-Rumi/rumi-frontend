@@ -55,5 +55,6 @@ export function returnUrlForRole(url: string | null, role: Role): string {
   if (!url || /^\/\/|[\\\u0000-\u001f]/.test(url)) return home;
 
   const path = url.split(/[?#]/, 1)[0];
+  if (role !== 'PLATFORM_ADMIN' && /^\/alerts\/[^/]+$/.test(path)) return url;
   return path === home || path.startsWith(home + '/') ? url : home;
 }

@@ -31,6 +31,13 @@ export const buildingRoutes: Routes = [
           import('../../contexts/billing/presentation/billing-result').then((m) => m.BillingResult),
       },
       {
+        path: ':buildingId/alerts/:alertId',
+        title: 'alerts.details',
+        canActivate: [buildingMemberGuard],
+        data: { manage: true },
+        loadComponent: () => import('../alerts-page').then((m) => m.AlertsPage),
+      },
+      {
         path: ':buildingId/alerts',
         title: 'alerts.title',
         canActivate: [buildingMemberGuard],

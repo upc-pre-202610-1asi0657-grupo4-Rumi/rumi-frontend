@@ -3,6 +3,7 @@ import { Alert, AlertAction, Threshold } from '../domain/alert';
 
 export abstract class AlertGateway {
   abstract list(buildingId: string): Observable<Alert[]>;
+  abstract details(alertId: string): Observable<Alert>;
   abstract change(alertId: string, action: AlertAction): Observable<Alert>;
   abstract thresholds(buildingId: string): Observable<Threshold[]>;
   abstract saveThreshold(

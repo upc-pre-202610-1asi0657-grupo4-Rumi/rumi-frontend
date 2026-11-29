@@ -45,6 +45,14 @@ export class MockAlertGateway extends AlertGateway {
     ).pipe(delay(160));
   }
 
+  override details(alertId: string) {
+    return defer(() => {
+      const alert = this.records.read('alerts', example).find((item) => item.id === alertId);
+      if (!alert) throw gatewayError(404);
+      return of(alert);
+    });
+  }
+
   override change(alertId: string, action: AlertAction) {
     return defer(() => {
       const alerts = this.records.read('alerts', example);

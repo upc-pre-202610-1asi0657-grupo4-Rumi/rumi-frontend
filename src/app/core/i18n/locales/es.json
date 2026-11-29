@@ -196,7 +196,10 @@
       "OPEN": "Abierta",
       "ACKNOWLEDGED": "Reconocida",
       "RESOLVED": "Resuelta"
-    }
+    },
+    "details": "Detalle de alerta",
+    "all": "Ver todas las alertas",
+    "notFound": "No encontramos esta alerta."
   },
   "invites": {
     "title": "Residentes e invitaciones",

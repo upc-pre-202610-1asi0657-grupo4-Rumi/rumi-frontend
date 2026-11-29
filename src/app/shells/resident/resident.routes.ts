@@ -27,6 +27,12 @@ export const residentRoutes: Routes = [
         loadComponent: profile,
       },
       {
+        path: ':buildingId/alerts/:alertId',
+        title: 'alerts.details',
+        canActivate: [buildingMemberGuard],
+        loadComponent: () => import('../alerts-page').then((m) => m.AlertsPage),
+      },
+      {
         path: ':buildingId/alerts',
         title: 'alerts.title',
         canActivate: [buildingMemberGuard],

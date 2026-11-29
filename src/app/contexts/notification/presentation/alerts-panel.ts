@@ -4,6 +4,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+import { gatewayError } from '../../../core/http/gateway';
 import { TranslatePipe } from '@ngx-translate/core';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
@@ -28,33 +30,43 @@ import { Alert, AlertAction, AlertStatus, Severity } from '../domain/alert';
   template: `
     <section class="portal-page">
       <header class="portal-heading">
-        <h1>{{ 'alerts.title' | translate }}</h1>
+        <h1>{{ (alertId() ? 'alerts.details' : 'alerts.title') | translate }}</h1>
         <p>{{ 'alerts.description' | translate }}</p>
       </header>
       <p class="status-note">{{ 'alerts.scope' | translate }}</p>
-      <div class="row-actions">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'alerts.statusFilter' | translate }}</mat-label>
-          <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
-            <mat-option value="ALL">{{ 'common.all' | translate }}</mat-option>
-            @for (value of statuses; track value) {
-              <mat-option [value]="value">{{ 'alerts.status.' + value | translate }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'alerts.severityFilter' | translate }}</mat-label>
-          <mat-select [value]="severity()" (selectionChange)="severity.set($event.value)">
-            <mat-option value="ALL">{{ 'common.all' | translate }}</mat-option>
-            @for (value of severities; track value) {
-              <mat-option [value]="value">{{ 'alerts.severity.' + value | translate }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button mat-button type="button" (click)="data.reload()">
-          {{ 'common.refresh' | translate }}
-        </button>
-      </div>
+      @if (alertId()) {
+        <div class="row-actions">
+          <a mat-stroked-button [routerLink]="[root(), buildingId(), 'alerts']">{{
+            'alerts.all' | translate
+          }}</a>
+        </div>
+      } @else {
+        <div class="row-actions">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'alerts.statusFilter' | translate }}</mat-label>
+            <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
+              <mat-option value="ALL">{{ 'common.all' | translate }}</mat-option>
+              @for (value of statuses; track value) {
+                <mat-option [value]="value">{{ 'alerts.status.' + value | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'alerts.severityFilter' | translate }}</mat-label>
+            <mat-select [value]="severity()" (selectionChange)="severity.set($event.value)">
+              <mat-option value="ALL">{{ 'common.all' | translate }}</mat-option>
+              @for (value of severities; track value) {
+                <mat-option [value]="value">{{
+                  'alerts.severity.' + value | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-button type="button" (click)="data.reload()">
+            {{ 'common.refresh' | translate }}
+          </button>
+        </div>
+      }
       <div aria-live="assertive" class="sr-only">
         @for (item of critical(); track item.id) {
           <p>{{ 'alerts.severity.CRITICAL' | translate }} {{ item.title }}</p>
@@ -79,6 +91,11 @@ import { Alert, AlertAction, AlertStatus, Severity } from '../domain/alert';
                 <span class="badge">{{ 'alerts.status.' + item.status | translate }}</span>
               </div>
               <h2>{{ item.title }}</h2>
+              @if (!alertId()) {
+                <a [routerLink]="[root(), buildingId(), 'alerts', item.id]">{{
+                  'alerts.details' | translate
+                }}</a>
+              }
               <p>{{ item.message }}</p>
               <p class="muted">
                 {{ 'alerts.source.' + item.type | translate }} ·
@@ -125,6 +142,7 @@ import { Alert, AlertAction, AlertStatus, Severity } from '../domain/alert';
 })
 export class AlertsPanel {
   readonly buildingId = input.required<string>();
+  readonly alertId = input<string | null>(null);
   readonly manage = input(false);
   readonly root = input.required<string>();
   private readonly gateway = inject(AlertGateway);
@@ -134,7 +152,20 @@ export class AlertsPanel {
   protected readonly severity = signal<Severity | 'ALL'>('ALL');
   protected readonly statuses: readonly AlertStatus[] = ['OPEN', 'ACKNOWLEDGED', 'RESOLVED'];
   protected readonly severities: readonly Severity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
-  protected readonly data = loadResource(this.buildingId, (id) => this.gateway.list(id));
+  private readonly query = computed(() => ({
+    buildingId: this.buildingId(),
+    alertId: this.alertId(),
+  }));
+  protected readonly data = loadResource(this.query, ({ buildingId, alertId }) =>
+    alertId
+      ? this.gateway.details(alertId).pipe(
+          map((alert) => {
+            if (alert.buildingId !== buildingId) throw gatewayError(404);
+            return [alert];
+          }),
+        )
+      : this.gateway.list(buildingId),
+  );
   private readonly all = computed(() => {
     const state = this.data.state();
     return state.status === 'ready' ? state.data : [];

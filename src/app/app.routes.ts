@@ -70,6 +70,13 @@ export const routes: Routes = [
     loadComponent: statusPage,
   },
   {
+    path: 'alerts/:alertId',
+    canActivate: [authGuard],
+    title: 'alerts.details',
+    loadComponent: () =>
+      import('./contexts/notification/presentation/alert-link-page').then((m) => m.AlertLinkPage),
+  },
+  {
     path: 'building',
     canActivate: [authGuard, roleGuard('ADMINISTRATOR')],
     loadChildren: () =>
