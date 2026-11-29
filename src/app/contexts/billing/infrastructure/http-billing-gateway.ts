@@ -1,10 +1,11 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, of, tap, throwError } from 'rxjs';
+import { catchError, map, of, tap, throwError } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
 import { endpoint, gatewayError } from '../../../core/http/gateway';
 import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
 import { Payment, Plan, PlanCode, Subscription } from '../domain/billing';
+import { assemblePayment, assemblePlan, assembleSubscription } from './billing-assembler';
 
 @Injectable({ providedIn: 'root' })
 export class HttpBillingGateway extends BillingGateway {
@@ -13,26 +14,28 @@ export class HttpBillingGateway extends BillingGateway {
   private readonly known = new Map<string, string>();
 
   override plans() {
-    return this.http.get<Plan[]>(endpoint('/subscriptions/plans'));
+    return this.http
+      .get<Plan[]>(endpoint('/subscriptions/plans'))
+      .pipe(map((rows) => rows.map(assemblePlan)));
   }
 
   override current(buildingId: string) {
     const id = this.readRef(buildingId);
     return id
-      ? this.http
-          .get<Subscription>(this.path(id))
-          .pipe(
-            catchError((error: unknown) =>
-              error instanceof HttpErrorResponse && error.status === 404
-                ? of(null)
-                : throwError(() => error),
-            ),
-          )
+      ? this.http.get<Subscription>(this.path(id)).pipe(
+          map(assembleSubscription),
+          catchError((error: unknown) =>
+            error instanceof HttpErrorResponse && error.status === 404
+              ? of(null)
+              : throwError(() => error),
+          ),
+        )
       : of(null);
   }
 
   override choose(buildingId: string, planCode: PlanCode) {
     return this.http.post<Subscription>(endpoint('/subscriptions'), { buildingId, planCode }).pipe(
+      map(assembleSubscription),
       tap((subscription) => {
         const key = this.key(buildingId);
         this.known.set(key, subscription.id);
@@ -46,7 +49,9 @@ export class HttpBillingGateway extends BillingGateway {
   }
 
   override payments(id: string) {
-    return this.http.get<Payment[]>(this.path(id) + '/payments');
+    return this.http
+      .get<Payment[]>(this.path(id) + '/payments')
+      .pipe(map((rows) => rows.map(assemblePayment)));
   }
 
   private key(buildingId: string): string {

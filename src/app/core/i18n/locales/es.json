@@ -295,7 +295,14 @@
     },
     "checkout": "Continuar al pago",
     "confirmCheckout": "Abriremos el portal de pago de Mercado Pago.",
-    "selectedPlan": "Plan seleccionado"
+    "selectedPlan": "Plan seleccionado",
+    "refreshPlan": "Actualizar plan",
+    "existingSubscription": "Ya existe una suscripción para este edificio. Si fue creada en otra sesión, su estado aún no se puede recuperar desde aquí.",
+    "resultStatus": {
+      "approved": "El portal de pago informó una aprobación.",
+      "pending": "El portal de pago informó un pago pendiente.",
+      "failure": "El portal de pago informó que el pago falló."
+    }
   },
   "seismic": {
     "title": "Sismos recientes",

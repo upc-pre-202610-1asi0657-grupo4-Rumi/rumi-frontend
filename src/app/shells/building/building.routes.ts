@@ -25,6 +25,13 @@ export const buildingRoutes: Routes = [
           ),
       },
       {
+        path: ':buildingId/billing/result',
+        title: 'billing.result',
+        canActivate: [buildingMemberGuard],
+        loadComponent: () =>
+          import('../../contexts/billing/presentation/billing-result').then((m) => m.BillingResult),
+      },
+      {
         path: 'billing/result',
         title: 'billing.result',
         loadComponent: () =>

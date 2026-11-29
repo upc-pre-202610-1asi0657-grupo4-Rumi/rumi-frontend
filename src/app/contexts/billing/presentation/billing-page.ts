@@ -7,6 +7,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { routeBuildingId } from '../../../core/http/building-route';
+import { errorKey } from '../../../core/http/error-copy';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { Languages } from '../../../core/i18n/language';
 import { DataState } from '../../../shared/presentation/data-state';
@@ -162,6 +163,7 @@ export class BillingPage {
       this.task.run(
         () => this.api.choose(this.id(), plan),
         () => this.data.reload(),
+        (error) => errorKey(error, 'subscription'),
       ),
     );
   }
@@ -172,9 +174,9 @@ export class BillingPage {
       description: this.payment.mode === 'demo' ? 'billing.confirmDemo' : 'billing.confirmCheckout',
     }).subscribe(() =>
       this.task.run(
-        () => this.payment.checkout(id),
-        ({ redirect }) => {
-          const url = new URL(redirect, window.location.origin);
+        () => this.payment.checkout(id, this.id()),
+        ({ checkoutUrl }) => {
+          const url = new URL(checkoutUrl, window.location.origin);
           if (
             this.payment.mode === 'external' &&
             url.protocol === 'https:' &&
@@ -187,9 +189,8 @@ export class BillingPage {
           if (
             this.payment.mode === 'demo' &&
             url.origin === window.location.origin &&
-            url.pathname === '/building/billing/result'
+            url.pathname === '/building/' + encodeURIComponent(this.id()) + '/billing/result'
           ) {
-            url.searchParams.set('buildingId', this.id());
             void this.router.navigateByUrl(url.pathname + url.search);
           }
         },

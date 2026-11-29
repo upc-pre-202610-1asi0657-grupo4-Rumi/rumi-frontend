@@ -10,5 +10,8 @@ export abstract class BillingGateway {
 
 export abstract class PaymentGateway {
   abstract readonly mode: 'demo' | 'external' | 'pending';
-  abstract checkout(subscriptionId: string): Observable<{ redirect: string }>;
+  abstract checkout(
+    subscriptionId: string,
+    buildingId: string,
+  ): Observable<{ checkoutUrl: string }>;
 }

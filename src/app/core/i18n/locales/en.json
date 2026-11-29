@@ -295,7 +295,14 @@
     },
     "checkout": "Continue to payment",
     "confirmCheckout": "We’ll open the Mercado Pago checkout.",
-    "selectedPlan": "Selected plan"
+    "selectedPlan": "Selected plan",
+    "refreshPlan": "Refresh plan",
+    "existingSubscription": "A subscription already exists for this building. If it was created in another session, its status cannot be retrieved here yet.",
+    "resultStatus": {
+      "approved": "The checkout reported an approval.",
+      "pending": "The checkout reported a pending payment.",
+      "failure": "The checkout reported a failed payment."
+    }
   },
   "seismic": {
     "title": "Recent earthquakes",

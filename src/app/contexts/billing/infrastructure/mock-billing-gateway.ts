@@ -118,10 +118,13 @@ export class MockPaymentGateway extends PaymentGateway {
   private readonly billing = inject(MockBillingGateway);
   readonly mode = 'demo';
 
-  override checkout(subscriptionId: string) {
+  override checkout(subscriptionId: string, buildingId: string) {
     return defer(() => {
       this.billing.confirmDemoPayment(subscriptionId);
-      return of({ redirect: '/building/billing/result?status=approved' });
+      return of({
+        checkoutUrl:
+          '/building/' + encodeURIComponent(buildingId) + '/billing/result?status=approved',
+      });
     });
   }
 }
