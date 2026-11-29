@@ -6,6 +6,7 @@ import {
 import { FirebasePushNotifications } from '../../contexts/iam/infrastructure/firebase-push-notifications';
 import { environment } from '../../../environments/environment';
 import { BillingGateway, PaymentGateway } from '../../contexts/billing/application/billing-gateway';
+import { SubscriptionChanges } from '../../contexts/billing/application/subscription-changes';
 import { HttpBillingGateway } from '../../contexts/billing/infrastructure/http-billing-gateway';
 import { HttpPaymentGateway } from '../../contexts/billing/infrastructure/http-payment-gateway';
 import {
@@ -47,6 +48,9 @@ import { PendingPlatformGateway } from '../../contexts/platform-administration/i
 import { MockPlatformGateway } from '../../contexts/platform-administration/infrastructure/mock-platform-gateway';
 
 export const operationalProviders: Provider[] = [
+  ...(environment.useMocks
+    ? [{ provide: SubscriptionChanges, useExisting: MockBillingGateway }]
+    : []),
   {
     provide: PushNotifications,
     useExisting: environment.useMocks ? BrowserPushNotifications : FirebasePushNotifications,

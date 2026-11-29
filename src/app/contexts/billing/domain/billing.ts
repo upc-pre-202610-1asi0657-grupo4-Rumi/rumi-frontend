@@ -6,6 +6,8 @@ export interface Plan {
   currency: string;
   sensorLimit: number;
 }
+export type PeriodEndChange = { kind: 'CANCEL' } | { kind: 'CHANGE_PLAN'; planCode: PlanCode };
+
 export interface Subscription {
   id: string;
   buildingId: string;
@@ -13,6 +15,7 @@ export interface Subscription {
   status: 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
   startsAt: string | null;
   expiresAt: string | null;
+  periodEndChange?: PeriodEndChange;
 }
 export interface Payment {
   id: string;

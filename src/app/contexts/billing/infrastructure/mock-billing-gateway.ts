@@ -3,7 +3,8 @@ import { defer, delay, forkJoin, map, of } from 'rxjs';
 import { DemoRecords } from '../../../core/config/demo-records';
 import { gatewayError } from '../../../core/http/gateway';
 import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
-import { Payment, Plan, PlanCode, Subscription } from '../domain/billing';
+import { SubscriptionChanges } from '../application/subscription-changes';
+import { Payment, PeriodEndChange, Plan, PlanCode, Subscription } from '../domain/billing';
 
 const plans: Plan[] = [
   { id: 'monthly', code: 'MONTHLY', price: 199, currency: 'PEN', sensorLimit: 10 },
@@ -30,7 +31,7 @@ const samplePayment: Payment = {
 };
 
 @Injectable({ providedIn: 'root' })
-export class MockBillingGateway extends BillingGateway {
+export class MockBillingGateway extends BillingGateway implements SubscriptionChanges {
   private readonly records = inject(DemoRecords);
 
   override plans() {
@@ -76,11 +77,41 @@ export class MockBillingGateway extends BillingGateway {
     return defer(() => of(this.history().filter((item) => item.subscriptionId === subscriptionId)));
   }
 
+  schedule(subscriptionId: string, buildingId: string, change: PeriodEndChange) {
+    return defer(() => {
+      const subscriptions = this.subscriptions();
+      const current = subscriptions.find(
+        (item) => item.id === subscriptionId && item.buildingId === buildingId,
+      );
+      if (!current) throw gatewayError(404);
+      if (
+        current.status !== 'ACTIVE' ||
+        !current.expiresAt ||
+        current.periodEndChange?.kind === 'CANCEL'
+      ) {
+        throw gatewayError(409);
+      }
+      if (
+        change.kind === 'CHANGE_PLAN' &&
+        (change.planCode === current.plan.code ||
+          !plans.some((plan) => plan.code === change.planCode))
+      )
+        throw gatewayError(400);
+      const updated = { ...current, periodEndChange: change };
+      this.records.write(
+        'subscriptions',
+        subscriptions.map((item) => (item.id === current.id ? updated : item)),
+      );
+      return of(updated);
+    });
+  }
+
   confirmDemoPayment(subscriptionId: string) {
     const subscriptions = this.subscriptions();
     const subscription = subscriptions.find((item) => item.id === subscriptionId);
     if (
       !subscription ||
+      subscription.periodEndChange ||
       (subscription.status !== 'PENDING_PAYMENT' && subscription.status !== 'ACTIVE')
     ) {
       throw gatewayError(409);
@@ -118,7 +149,19 @@ export class MockBillingGateway extends BillingGateway {
   }
 
   private subscriptions(): Subscription[] {
-    return this.records.read('subscriptions', [sample]);
+    return this.records.read('subscriptions', [sample]).map((subscription): Subscription => {
+      if (
+        subscription.status !== 'ACTIVE' ||
+        !subscription.expiresAt ||
+        Date.parse(subscription.expiresAt) > Date.now()
+      ) {
+        return subscription;
+      }
+      return {
+        ...subscription,
+        status: subscription.periodEndChange?.kind === 'CANCEL' ? 'CANCELLED' : 'EXPIRED',
+      };
+    });
   }
 
   private history(): Payment[] {
