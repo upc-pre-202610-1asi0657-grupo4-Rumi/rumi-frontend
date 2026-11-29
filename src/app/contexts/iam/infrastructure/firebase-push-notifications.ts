@@ -2,13 +2,14 @@ import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, Injector, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { defer, firstValueFrom, from, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { SessionStore } from '../../../core/auth/session-store';
 import { endpoint, inlineHttpErrors } from '../../../core/http/gateway';
 import { Notifications } from '../../../shared/presentation/notifications';
 import { PushNotifications, PushPermission } from '../application/push-notifications';
-import { DeviceTokenDto, assembleWebDevice, pushAlertId } from './device-token';
+import { DeviceTokenDto, assembleWebDevice, pushAlertContext } from './device-token';
 
 type FirebaseMessaging = typeof import('firebase/messaging');
 type Messaging = import('firebase/messaging').Messaging;
@@ -19,6 +20,7 @@ export class FirebasePushNotifications extends PushNotifications {
   private readonly document = inject(DOCUMENT);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
   private readonly notifications = inject(Notifications);
   private readonly injector = inject(Injector);
   private readonly permissionChanged = signal(0);
@@ -37,19 +39,29 @@ export class FirebasePushNotifications extends PushNotifications {
           .then((client) => {
             if (disposed || !client) return;
             unsubscribe = client.sdk.onMessage(client.messaging, (payload) => {
-              if (this.session.current()?.userId !== account) return;
-              const id = pushAlertId(payload.data);
-              this.notifications.show(
-                'profile.pushAlert',
-                undefined,
-                id
-                  ? {
-                      label: 'alerts.details',
-                      run: () => {
-                        void this.router.navigate(['/alerts', id]);
-                      },
-                    }
-                  : undefined,
+              const session = this.session.current();
+              const alert = pushAlertContext(payload.data);
+              if (
+                session?.userId !== account ||
+                !alert ||
+                !session.buildingIds.includes(alert.buildingId)
+              )
+                return;
+              const message = [
+                payload.notification?.title?.trim(),
+                payload.notification?.body?.trim(),
+              ]
+                .filter(Boolean)
+                .join(' ');
+              this.notifications.showText(
+                message || this.translate.instant('profile.pushAlert'),
+                {
+                  label: 'alerts.details',
+                  run: () => {
+                    void this.router.navigate(['/alerts', alert.alertId]);
+                  },
+                },
+                alert.severity === 'CRITICAL' ? 'assertive' : 'polite',
               );
             });
           })

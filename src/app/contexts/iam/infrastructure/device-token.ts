@@ -14,7 +14,18 @@ export function assembleWebDevice({ id, platform, registeredAt }: DeviceTokenDto
   return { id, registeredAt };
 }
 
-export function pushAlertId(data: Record<string, string> | undefined): string | null {
-  const id = data?.['alertId'];
-  return id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : null;
+export function pushAlertContext(data: Record<string, string> | undefined) {
+  const alertId = data?.['alertId'];
+  const buildingId = data?.['buildingId'];
+  const severity = data?.['severity'];
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (
+    !alertId ||
+    !uuid.test(alertId) ||
+    !buildingId ||
+    !uuid.test(buildingId) ||
+    (severity !== 'HIGH' && severity !== 'CRITICAL')
+  )
+    return null;
+  return { alertId, buildingId, severity };
 }

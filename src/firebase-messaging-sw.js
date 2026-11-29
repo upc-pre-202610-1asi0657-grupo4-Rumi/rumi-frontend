@@ -1,32 +1,45 @@
 /* global firebase, importScripts, self */
 
-function alertId(data) {
-  const id = data?.alertId;
-  return typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)
-    ? id
-    : null;
+function alertContext(data) {
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (
+    typeof data?.alertId !== 'string' ||
+    !uuid.test(data.alertId) ||
+    typeof data.buildingId !== 'string' ||
+    !uuid.test(data.buildingId)
+  )
+    return null;
+  return { alertId: data.alertId, buildingId: data.buildingId };
+}
+
+async function openAlert(alertId) {
+  const link = new URL('alerts/' + alertId, self.registration.scope).href;
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const page =
+    windows.find((candidate) => candidate.url === link) ??
+    windows.find((candidate) => candidate.url.startsWith(self.registration.scope));
+  if (page) {
+    try {
+      const target = page.url === link ? page : await page.navigate(link);
+      if (target) {
+        await target.focus();
+        return;
+      }
+    } catch {
+      // The tab may have closed while the notification was clicked.
+    }
+  }
+  await self.clients.openWindow(link);
 }
 
 self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data;
-  const id = alertId(data) ?? alertId(data?.FCM_MSG?.data);
-  if (!id) return;
+  const alert = alertContext(data?.FCM_MSG?.data) ?? alertContext(data);
+  if (!alert) return;
 
   event.stopImmediatePropagation();
   event.notification.close();
-  const link = new URL('alerts/' + id, self.registration.scope).href;
-  event.waitUntil(
-    (async () => {
-      const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const page = pages.find((candidate) => candidate.url.startsWith(self.registration.scope));
-      if (page) {
-        await page.navigate(link);
-        await page.focus();
-      } else {
-        await self.clients.openWindow(link);
-      }
-    })(),
-  );
+  event.waitUntil(openAlert(alert.alertId));
 });
 
 const config = new URL(self.location.href).searchParams.get('firebase');
@@ -37,15 +50,16 @@ if (config) {
   );
   firebase.initializeApp(JSON.parse(config));
   firebase.messaging().onBackgroundMessage((payload) => {
-    const id = alertId(payload.data);
-    if (!id || payload.notification) return;
+    const alert = alertContext(payload.data);
+    const severity = payload.data?.severity;
+    if (!alert || payload.notification || (severity !== 'HIGH' && severity !== 'CRITICAL')) return;
     const english = /^en(?:-|$)/i.test(self.navigator.language);
     return self.registration.showNotification('Rumi', {
       body: english
         ? 'Open Rumi to see your building alert.'
         : 'Abre Rumi para consultar la alerta de tu edificio.',
-      data: { alertId: id },
-      tag: id,
+      data: { ...alert, severity },
+      tag: alert.alertId,
     });
   });
 }
