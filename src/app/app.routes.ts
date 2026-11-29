@@ -44,7 +44,8 @@ export const routes: Routes = [
   {
     path: 'invitacion',
     pathMatch: 'full',
-    redirectTo: ({ fragment }) => inject(Router).createUrlTree(['/invitation'], { fragment }),
+    redirectTo: ({ fragment }) =>
+      inject(Router).createUrlTree(['/invitation'], { fragment: fragment ?? undefined }),
   },
   {
     path: 'invitation',
