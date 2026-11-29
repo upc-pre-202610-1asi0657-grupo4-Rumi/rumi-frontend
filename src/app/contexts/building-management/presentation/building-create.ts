@@ -12,6 +12,7 @@ import { planFromParam } from '../../billing/application/plan-onboarding';
 import { AuthFacade } from '../../iam/application/auth-facade';
 import { BuildingGateway } from '../application/building-gateway';
 import { refreshMembership } from '../application/membership-refresh';
+import { RecentBuildingRegistration } from '../application/recent-building-registration';
 
 @Component({
   selector: 'rumi-building-create',
@@ -77,6 +78,7 @@ import { refreshMembership } from '../application/membership-refresh';
 export class BuildingCreate {
   private readonly api = inject(BuildingGateway);
   private readonly auth = inject(AuthFacade);
+  private readonly recentRegistration = inject(RecentBuildingRegistration);
   private readonly router = inject(Router);
   private readonly plan = planFromParam(inject(ActivatedRoute).snapshot.queryParamMap.get('plan'));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -105,6 +107,7 @@ export class BuildingCreate {
     this.createTask.run(
       () => this.api.create({ ...input, name: input.name.trim(), address: input.address.trim() }),
       (building) => {
+        this.recentRegistration.remember(building.id);
         this.created.set(building.id);
         this.sync();
       },

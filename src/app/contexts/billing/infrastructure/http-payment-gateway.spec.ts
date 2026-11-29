@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AuthFacade } from '../../iam/application/auth-facade';
 import { HttpPaymentGateway } from './http-payment-gateway';
 import { Payment, Subscription } from '../domain/billing';
 
@@ -29,7 +30,11 @@ const payment: Payment = {
 
 beforeEach(() =>
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: AuthFacade, useValue: {} },
+    ],
   }),
 );
 afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -43,7 +48,9 @@ describe('Mercado Pago HTTP adapter', () => {
       currency: 'PEN',
       expiresAt: '2026-11-29T15:30:00Z',
     };
-    const pending = firstValueFrom(TestBed.inject(HttpPaymentGateway).checkout(subscription.id));
+    const pending = firstValueFrom(
+      TestBed.inject(HttpPaymentGateway).checkout(subscription.id, subscription.buildingId),
+    );
     const request = TestBed.inject(HttpTestingController).expectOne({
       method: 'POST',
       url: checkoutPath,
@@ -66,7 +73,11 @@ describe('Mercado Pago HTTP adapter', () => {
             : subscription,
       };
       const pending = firstValueFrom(
-        TestBed.inject(HttpPaymentGateway).confirm(subscription.id, payment.providerPaymentId),
+        TestBed.inject(HttpPaymentGateway).confirm(
+          subscription.id,
+          payment.providerPaymentId,
+          subscription.buildingId,
+        ),
       );
       const request = TestBed.inject(HttpTestingController).expectOne({
         method: 'POST',

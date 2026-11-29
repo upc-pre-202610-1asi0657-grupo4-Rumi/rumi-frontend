@@ -12,7 +12,7 @@ export abstract class BillingGateway {
   abstract plans(): Observable<Plan[]>;
   abstract current(buildingId: string): Observable<Subscription | null>;
   abstract choose(buildingId: string, planCode: PlanCode): Observable<Subscription>;
-  abstract payments(subscriptionId: string): Observable<Payment[]>;
+  abstract payments(subscriptionId: string, buildingId: string): Observable<Payment[]>;
 }
 
 export abstract class PaymentGateway {

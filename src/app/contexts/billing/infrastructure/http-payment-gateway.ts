@@ -1,31 +1,32 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import { endpoint, inlineHttpErrors } from '../../../core/http/gateway';
+import { endpoint } from '../../../core/http/gateway';
 import { PaymentGateway } from '../application/billing-gateway';
 import { Checkout, PaymentConfirmation } from '../domain/billing';
 import { assemblePayment, assembleSubscription } from './billing-assembler';
+import { BillingAccess } from './billing-access';
 
 @Injectable({ providedIn: 'root' })
 export class HttpPaymentGateway extends PaymentGateway {
   private readonly http = inject(HttpClient);
+  private readonly access = inject(BillingAccess);
   readonly mode = 'external';
 
-  override checkout(subscriptionId: string) {
-    return this.http.post<Checkout>(this.path(subscriptionId), null, {
-      context: new HttpContext().set(inlineHttpErrors, true),
-    });
+  override checkout(subscriptionId: string, buildingId: string) {
+    return this.access.request(buildingId, (context) =>
+      this.http.post<Checkout>(this.path(subscriptionId), null, { context }),
+    );
   }
 
-  override confirm(subscriptionId: string, paymentId: string) {
-    return this.http
-      .post<PaymentConfirmation>(
-        this.path(subscriptionId) + '/confirm',
-        { paymentId },
-        {
-          observe: 'response',
-          context: new HttpContext().set(inlineHttpErrors, true),
-        },
+  override confirm(subscriptionId: string, paymentId: string, buildingId: string) {
+    return this.access
+      .request(buildingId, (context) =>
+        this.http.post<PaymentConfirmation>(
+          this.path(subscriptionId) + '/confirm',
+          { paymentId },
+          { observe: 'response', context },
+        ),
       )
       .pipe(
         map(({ body, status }) => {

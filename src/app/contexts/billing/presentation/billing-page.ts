@@ -143,7 +143,7 @@ export class BillingPage {
       subscription: this.api.current(id),
     }).pipe(
       switchMap((current) =>
-        (current.subscription ? this.api.payments(current.subscription.id) : of([])).pipe(
+        (current.subscription ? this.api.payments(current.subscription.id, id) : of([])).pipe(
           map((payments) => ({ ...current, payments })),
         ),
       ),
