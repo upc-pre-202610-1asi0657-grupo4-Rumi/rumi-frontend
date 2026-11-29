@@ -1,4 +1,9 @@
 import { Provider } from '@angular/core';
+import {
+  BrowserPushNotifications,
+  PushNotifications,
+} from '../../contexts/iam/application/push-notifications';
+import { FirebasePushNotifications } from '../../contexts/iam/infrastructure/firebase-push-notifications';
 import { environment } from '../../../environments/environment';
 import { BillingGateway, PaymentGateway } from '../../contexts/billing/application/billing-gateway';
 import {
@@ -44,6 +49,10 @@ import { PendingPlatformGateway } from '../../contexts/platform-administration/i
 import { MockPlatformGateway } from '../../contexts/platform-administration/infrastructure/mock-platform-gateway';
 
 export const operationalProviders: Provider[] = [
+  {
+    provide: PushNotifications,
+    useExisting: environment.useMocks ? BrowserPushNotifications : FirebasePushNotifications,
+  },
   {
     provide: SafetyGateway,
     useExisting: environment.useMocks ? MockSafetyGateway : HttpSafetyGateway,

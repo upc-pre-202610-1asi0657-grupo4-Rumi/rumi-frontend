@@ -345,7 +345,12 @@
       "denied": "El navegador bloqueó el permiso. Puedes cambiarlo en la configuración del sitio.",
       "default": "El permiso sigue pendiente.",
       "unavailable": "El navegador no permite solicitar notificaciones aquí."
-    }
+    },
+    "administrator": "Cuenta de administrador",
+    "pushDescription": "Activa las notificaciones de Rumi en este navegador.",
+    "enablePush": "Activar notificaciones",
+    "pushRegistered": "Notificaciones activadas en este navegador.",
+    "pushAlert": "Tienes una alerta de tu edificio."
   },
   "safety": {
     "results": "Resultados del checklist",

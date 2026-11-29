@@ -1,4 +1,6 @@
 import { Provider } from '@angular/core';
+import { PushNotifications } from '../../contexts/iam/application/push-notifications';
+import { FirebasePushNotifications } from '../../contexts/iam/infrastructure/firebase-push-notifications';
 import { BillingGateway, PaymentGateway } from '../../contexts/billing/application/billing-gateway';
 import {
   HttpBillingGateway,
@@ -29,6 +31,7 @@ import {
 import { PendingPlatformGateway } from '../../contexts/platform-administration/infrastructure/pending-platform-gateway';
 
 export const operationalProviders: Provider[] = [
+  { provide: PushNotifications, useExisting: FirebasePushNotifications },
   { provide: SafetyGateway, useExisting: HttpSafetyGateway },
   { provide: MaintenanceGateway, useExisting: HttpMaintenanceGateway },
   { provide: FileUpload, useExisting: PendingFileUpload },

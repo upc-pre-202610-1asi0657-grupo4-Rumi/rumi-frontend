@@ -1,8 +1,13 @@
 import { Injectable } from '@angular/core';
 import { Observable, defer, of } from 'rxjs';
 
+export type PushPermission = NotificationPermission | 'unavailable';
+
 export abstract class PushNotifications {
-  abstract requestPermission(): Observable<NotificationPermission | 'unavailable'>;
+  start(): void {
+    /* The mock only supports the browser permission prompt. */
+  }
+  abstract requestPermission(): Observable<PushPermission>;
 }
 
 @Injectable({ providedIn: 'root' })

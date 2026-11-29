@@ -17,6 +17,12 @@ export const buildingRoutes: Routes = [
         component: RoleHome,
       },
       {
+        path: 'profile',
+        title: 'profile.title',
+        loadComponent: () =>
+          import('../../contexts/iam/presentation/resident-profile').then((m) => m.ResidentProfile),
+      },
+      {
         path: 'new',
         title: 'buildings.new',
         loadComponent: () =>

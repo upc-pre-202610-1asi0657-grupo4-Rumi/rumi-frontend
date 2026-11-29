@@ -93,6 +93,9 @@
         </button>
         <mat-menu #account>
           <span class="account-email">{{ session()?.email }}</span>
+          @if (role !== 'PLATFORM_ADMIN') {
+            <a mat-menu-item [routerLink]="[home, 'profile']">{{ 'profile.title' | translate }}</a>
+          }
           <button mat-menu-item type="button" (click)="signOut()">
             {{ 'common.signOut' | translate }}
           </button>

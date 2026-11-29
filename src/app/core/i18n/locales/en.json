@@ -345,7 +345,12 @@
       "denied": "The browser blocked permission. You can change it in site settings.",
       "default": "Permission is still pending.",
       "unavailable": "This browser cannot request notifications here."
-    }
+    },
+    "administrator": "Administrator account",
+    "pushDescription": "Enable Rumi notifications in this browser.",
+    "enablePush": "Enable notifications",
+    "pushRegistered": "Notifications are enabled in this browser.",
+    "pushAlert": "You have a building alert."
   },
   "safety": {
     "results": "Checklist results",

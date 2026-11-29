@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
+import { environment } from '../../../../environments/environment';
 import { actionState } from '../../../core/http/resource';
 import { AuthFacade } from '../application/auth-facade';
 import { PushNotifications } from '../application/push-notifications';
@@ -16,16 +17,28 @@ import { PushNotifications } from '../application/push-notifications';
       <article class="surface-card">
         <h2>{{ 'profile.account' | translate }}</h2>
         <p>{{ 'auth.email' | translate }} · {{ auth.session()?.email }}</p>
-        <p>{{ 'profile.resident' | translate }}</p>
+        <p>
+          {{
+            (auth.session()?.role === 'ADMINISTRATOR'
+              ? 'profile.administrator'
+              : 'profile.resident'
+            ) | translate
+          }}
+        </p>
       </article>
       <article class="surface-card">
         <h2>{{ 'profile.notifications' | translate }}</h2>
-        <p>{{ 'profile.pushPending' | translate }}</p>
+        <p>{{ (demo ? 'profile.pushPending' : 'profile.pushDescription') | translate }}</p>
         <button mat-stroked-button type="button" [disabled]="task.running()" (click)="request()">
-          {{ 'profile.permission' | translate }}
+          {{ (demo ? 'profile.permission' : 'profile.enablePush') | translate }}
         </button>
         @if (status(); as value) {
-          <p role="status">{{ 'profile.push.' + value | translate }}</p>
+          <p role="status">
+            {{
+              (value === 'granted' && !demo ? 'profile.pushRegistered' : 'profile.push.' + value)
+                | translate
+            }}
+          </p>
         }
         @if (task.failure()) {
           <p role="alert">{{ task.failure() | translate }}</p>
@@ -36,6 +49,7 @@ import { PushNotifications } from '../application/push-notifications';
 })
 export class ResidentProfile {
   protected readonly auth = inject(AuthFacade);
+  protected readonly demo = environment.useMocks;
   private readonly push = inject(PushNotifications);
   protected readonly task = actionState();
   protected readonly status = signal<NotificationPermission | 'unavailable' | null>(null);

@@ -29,6 +29,21 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "/assets/"
+              },
+              {
+                "input": "src",
+                "glob": "firebase-messaging-sw.js",
+                "output": "/"
+              },
+              {
+                "input": "node_modules/firebase",
+                "glob": "firebase-app-compat.js",
+                "output": "/assets/firebase/"
+              },
+              {
+                "input": "node_modules/firebase",
+                "glob": "firebase-messaging-compat.js",
+                "output": "/assets/firebase/"
               }
             ],
             "styles": ["src/styles.scss", "node_modules/leaflet/dist/leaflet.css"],
