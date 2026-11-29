@@ -292,7 +292,7 @@
       "REJECTED": "Rechazado"
     },
     "checkout": "Continuar al pago",
-    "confirmCheckout": "Al terminar el pago, pulsa 'Volver al sitio' para regresar a Rumi.",
+    "confirmCheckout": "Al terminar, pulsa 'Volver al sitio' para regresar a Rumi.",
     "selectedPlan": "Plan seleccionado",
     "refreshPlan": "Actualizar plan",
     "existingSubscription": "Ya existe una suscripción para este edificio. Si fue creada en otra sesión, su estado aún no se puede recuperar desde aquí.",
@@ -316,7 +316,6 @@
     "renewCheckout": "Renovar con Mercado Pago",
     "demoRenew": "Simular renovación",
     "demoScope": "Modo demostración. Los cambios y pagos se simulan.",
-    "liveChangesUnavailable": "La cancelación al vencimiento todavía no está disponible.",
     "liveChangeAtExpiry": "Podrás elegir otro plan cuando venza tu suscripción actual.",
     "cancelScheduled": "Cancelación programada",
     "nextPlan": "Próximo plan",

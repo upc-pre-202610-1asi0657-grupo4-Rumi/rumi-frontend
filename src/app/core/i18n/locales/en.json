@@ -316,7 +316,6 @@
     "renewCheckout": "Renew with Mercado Pago",
     "demoRenew": "Simulate renewal",
     "demoScope": "Demo mode. Changes and payments are simulated.",
-    "liveChangesUnavailable": "Cancellation at the end of the paid period is currently unavailable.",
     "liveChangeAtExpiry": "You can choose a different plan when your current subscription expires.",
     "cancelScheduled": "Cancellation scheduled",
     "nextPlan": "Next plan",

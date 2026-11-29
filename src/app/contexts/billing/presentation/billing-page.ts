@@ -84,25 +84,24 @@ import { CheckoutActions, paymentFailure } from './checkout-actions';
                     >
                       {{ renewTitle | translate }}
                     </button>
-                    <button mat-stroked-button type="button" (click)="plansTitle.focus()">
-                      {{ 'billing.changePlan' | translate }}
-                    </button>
+                    @if (changes) {
+                      <button mat-stroked-button type="button" (click)="plansTitle.focus()">
+                        {{ 'billing.changePlan' | translate }}
+                      </button>
+                    }
                   }
-                  @if (scheduled?.kind !== 'CANCEL') {
+                  @if (changes && scheduled?.kind !== 'CANCEL') {
                     <button
                       mat-button
                       type="button"
                       class="cancellation-action"
-                      [disabled]="!changes || !subscription.expiresAt || task.running()"
+                      [disabled]="!subscription.expiresAt || task.running()"
                       (click)="scheduleChange(subscription, { kind: 'CANCEL' })"
                     >
                       {{ 'billing.cancelSubscription' | translate }}
                     </button>
                   }
                 </div>
-                @if (!changes) {
-                  <p class="muted">{{ 'billing.liveChangesUnavailable' | translate }}</p>
-                }
               } @else if (subscription.status === 'PENDING_PAYMENT') {
                 <div class="row-actions">
                   <button
