@@ -1,29 +1,10 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, effect, inject, input, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  Chart,
-  CategoryScale,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-} from 'chart.js';
+import type { Chart } from 'chart.js';
 import { Languages } from '../../../core/i18n/language';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { Trend } from '../domain/trend';
-
-Chart.register(
-  CategoryScale,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-);
 
 @Component({
   selector: 'rumi-trend-chart',
@@ -78,37 +59,21 @@ export class TrendChart {
       const locale = this.language.locale();
       const data = this.trend();
       const metric = this.metric();
-      const date = new DatePipe(locale);
-      const chart = new Chart(context, {
-        type: 'line',
-        data: {
-          labels: data.readings.map(
-            (item) => date.transform(item.timestamp, 'dd/MM', '-0500') ?? '',
-          ),
-          datasets: [
-            {
-              label: this.translate.instant('dashboard.reading'),
-              data: data.readings.map((item) => item[metric]),
-              borderColor: '#124b4d',
-              backgroundColor: '#124b4d',
-              borderWidth: 2,
-              tension: 0.22,
-            },
-            {
-              label: this.translate.instant('dashboard.baseline'),
-              data: data.readings.map(() =>
-                metric === 'frequency' ? data.frequencyBaseline : data.driftBaseline,
-              ),
-              borderColor: '#607a7b',
-              borderDash: [5, 4],
-              pointRadius: 0,
-              borderWidth: 1.5,
-            },
-          ],
-        },
-        options: { responsive: true, maintainAspectRatio: false, animation: false, locale },
+      const labels = {
+        reading: this.translate.instant('dashboard.reading'),
+        baseline: this.translate.instant('dashboard.baseline'),
+      };
+      let disposed = false;
+      let chart: Chart | undefined;
+      void import('./trend-chart-renderer')
+        .then(({ renderTrend }) => {
+          if (!disposed) chart = renderTrend(context, data, metric, locale, labels);
+        })
+        .catch(() => undefined);
+      cleanup(() => {
+        disposed = true;
+        chart?.destroy();
       });
-      cleanup(() => chart.destroy());
     });
   }
 }

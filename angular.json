@@ -44,9 +44,19 @@
                 "input": "node_modules/firebase",
                 "glob": "firebase-messaging-compat.js",
                 "output": "/assets/firebase/"
+              },
+              {
+                "input": "node_modules/leaflet/dist",
+                "glob": "leaflet.css",
+                "output": "/assets/leaflet/"
+              },
+              {
+                "input": "node_modules/leaflet/dist/images",
+                "glob": "*.png",
+                "output": "/assets/leaflet/images/"
               }
             ],
-            "styles": ["src/styles.scss", "node_modules/leaflet/dist/leaflet.css"],
+            "styles": ["src/styles.scss"],
             "allowedCommonJsDependencies": ["qrcode", "leaflet"]
           },
           "configurations": {

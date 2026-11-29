@@ -5,7 +5,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
-import { toDataURL } from 'qrcode';
 import { routeBuildingId } from '../../../core/http/building-route';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
@@ -138,7 +137,8 @@ export class InvitationsPage {
         const invitation = { url: link.href, expiresAt: result.expiresAt };
         this.created.set(invitation);
         this.data.reload();
-        void toDataURL(link.href, { width: 160, margin: 2 })
+        void import('qrcode')
+          .then(({ toDataURL }) => toDataURL(link.href, { width: 160, margin: 2 }))
           .then((image) => {
             if (this.created() === invitation) this.qr.set(image);
           })
