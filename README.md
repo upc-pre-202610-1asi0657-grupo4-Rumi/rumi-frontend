@@ -51,7 +51,7 @@ All application endpoints below are relative to `/api/v1`.
 | Evacuation and checklist        | `GET /evacuation-plans`, `GET /checklists/templates/current`, `POST /checklists/responses`                                                                                                                                   | Plan editing and checklist results                        |
 | Inspections and damage          | `GET/POST /inspections`, `PATCH /inspections/{id}/start`, `PATCH /inspections/{id}/complete`, `GET /damage-reports/board`, `PATCH /damage-reports/{id}/review`. `POST /damage-reports` requires an uploaded photo reference. | Upload and submission of a photo from the resident screen |
 | Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`, `POST /subscriptions/{id}/checkout`, `POST /subscriptions/{id}/checkout/confirm`                           | Checkout and payment simulation                           |
-| Notification preferences        | `POST /device-tokens` after the user grants permission and FCM creates a Web token                                                                                                                                           | Browser permission prompt                                 |
+| Notification preferences        | `POST /device-tokens` for Web push and `GET/PUT/DELETE /users/me/alert-phone` for emergency SMS consent                                                                                                                      | Browser permission prompt and simulated SMS consent       |
 | Platform                        | Pending contract                                                                                                                                                                                                             | Operations, auditing and time-limited support             |
 
 The source of truth is each service’s `docs/openapi.json` on its `develop` branch. The provisional contracts and affected screens are listed in [backend-gaps.md](docs/backend-gaps.md).
@@ -65,7 +65,7 @@ Set `PAYMENTS_PROVIDER=mercadopago` and `MERCADOPAGO_CHECKOUT_URL=sandbox` in th
 3. On localhost, select **Volver al sitio** in Mercado Pago. Use the same tab so Rumi can recover the subscription ID. Rumi sends only `payment_id` to the confirmation endpoint and displays the returned subscription status, plan and expiry.
 4. With a pending payment, select **Verificar de nuevo**. A rejected payment offers another checkout. Opening the return route without a payment ID shows the current subscription and offers another checkout when available.
 
-For an active subscription, **Renew with Mercado Pago** opens checkout for the current plan. Choose a different plan after the paid period ends. The demo also lets you schedule a plan change or cancellation. The confirmation and subscription summary show the date through which the current plan stays active.
+For an active subscription, **Renew with Mercado Pago** opens checkout for the current plan. Choose a different plan after the paid period ends. The **Change plan** and **Cancel subscription** actions are available in demo mode while their API contracts are pending. The confirmation and subscription summary show the date through which the current plan stays active.
 
 ### Verify FCM delivery after the backend credentials are fixed
 
@@ -75,6 +75,15 @@ For an active subscription, **Renew with Mercado Pago** opens checkout for the c
 4. With Rumi focused, verify the toast displays the received title and body and its live region announces CRITICAL alerts assertively. With Rumi in the background, generate a second alert and click the browser notification. It should open or focus Rumi at `/alerts/:alertId`, including on localhost.
 
 FCM delivery remains pending verification while the backend receives HTTP 403 from Firebase.
+
+### Verify emergency SMS consent through IAM
+
+1. Run `npm run start:api` and sign in as a building administrator or resident. Open **My profile → Emergency SMS**.
+2. Enter a Peruvian mobile number in international format (`+519XXXXXXXX`) and explicitly check the consent box. Saving sends `PUT /api/v1/users/me/alert-phone` with `phone`, `smsConsent: true` and `consentVersion: "sms-emergencia-v1"`.
+3. Reload and verify that only the masked number is displayed. IAM returns the masked number on `GET`, or `404` if the user has no consent on file.
+4. Select **Withdraw consent** and confirm. IAM deletes the number with `DELETE` and responds `204`. Reload to verify the number is gone.
+
+SMS applies only to **CRITICAL** alerts. The demo stores only a masked value and sends no SMS.
 
 ## Architecture
 
