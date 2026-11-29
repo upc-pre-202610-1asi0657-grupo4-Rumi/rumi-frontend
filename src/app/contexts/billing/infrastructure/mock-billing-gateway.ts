@@ -79,9 +79,15 @@ export class MockBillingGateway extends BillingGateway {
   confirmDemoPayment(subscriptionId: string) {
     const subscriptions = this.subscriptions();
     const subscription = subscriptions.find((item) => item.id === subscriptionId);
-    if (!subscription || subscription.status !== 'PENDING_PAYMENT') throw gatewayError(409);
+    if (
+      !subscription ||
+      (subscription.status !== 'PENDING_PAYMENT' && subscription.status !== 'ACTIVE')
+    ) {
+      throw gatewayError(409);
+    }
     const started = new Date();
-    const expiry = new Date(started);
+    const previousExpiry = Date.parse(subscription.expiresAt ?? '') || 0;
+    const expiry = new Date(Math.max(started.getTime(), previousExpiry));
     expiry.setUTCMonth(expiry.getUTCMonth() + (subscription.plan.code === 'ANNUAL' ? 12 : 1));
     const payment: Payment = {
       id: crypto.randomUUID(),
@@ -102,7 +108,7 @@ export class MockBillingGateway extends BillingGateway {
           ? {
               ...item,
               status: 'ACTIVE',
-              startsAt: started.toISOString(),
+              startsAt: item.startsAt ?? started.toISOString(),
               expiresAt: expiry.toISOString(),
             }
           : item,

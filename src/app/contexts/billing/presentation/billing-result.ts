@@ -91,6 +91,8 @@ export class BillingResult {
     this.route.queryParamMap.pipe(map((params) => params.getAll('payment_id'))),
     {
       initialValue: this.route.snapshot.queryParamMap.getAll('payment_id'),
+      equal: (previous, current) =>
+        previous.length === current.length && previous.every((id, index) => id === current[index]),
     },
   );
   private readonly query = computed(() => ({ id: this.id(), references: this.references() }));
