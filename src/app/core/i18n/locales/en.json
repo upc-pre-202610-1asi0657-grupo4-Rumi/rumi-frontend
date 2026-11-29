@@ -375,7 +375,25 @@
     "enablePush": "Enable notifications",
     "pushRegistered": "Notifications are enabled in this browser.",
     "pushAlert": "You have a building alert.",
-    "pushTimeout": "The notification service timed out. You can continue using Rumi and try again later."
+    "pushTimeout": "The notification service timed out. You can continue using Rumi and try again later.",
+    "sms": {
+      "title": "Emergency SMS",
+      "description": "Rumi only sends text messages for critical alerts in your building.",
+      "demo": "Demo mode. No text messages are sent.",
+      "savedPhone": "Registered number",
+      "phone": "Peruvian mobile number",
+      "format": "International format, for example +519XXXXXXXX.",
+      "invalidPhone": "Enter +51 followed by a 9 and eight digits.",
+      "consent": "I agree to receive emergency SMS from Rumi only for critical alerts",
+      "consentRequired": "Agree to receive text messages to save your number.",
+      "save": "Save and agree",
+      "update": "Update number",
+      "saved": "Your number and consent for emergency SMS have been saved.",
+      "withdraw": "Withdraw consent",
+      "withdrawTitle": "Withdraw consent for SMS?",
+      "withdrawDescription": "We’ll delete your number and you’ll stop receiving emergency SMS from Rumi.",
+      "withdrawn": "You withdrew your consent. We deleted your emergency number."
+    }
   },
   "safety": {
     "results": "Checklist results",

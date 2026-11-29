@@ -375,7 +375,25 @@
     "enablePush": "Activar notificaciones",
     "pushRegistered": "Notificaciones activadas en este navegador.",
     "pushAlert": "Tienes una alerta de tu edificio.",
-    "pushTimeout": "El servicio de notificaciones tardó demasiado. Puedes seguir usando Rumi e intentarlo más tarde."
+    "pushTimeout": "El servicio de notificaciones tardó demasiado. Puedes seguir usando Rumi e intentarlo más tarde.",
+    "sms": {
+      "title": "SMS de emergencia",
+      "description": "Rumi solo envía SMS ante alertas críticas de tu edificio.",
+      "demo": "Modo demostración. No se envían SMS.",
+      "savedPhone": "Número registrado",
+      "phone": "Celular de Perú",
+      "format": "Formato internacional, por ejemplo +519XXXXXXXX.",
+      "invalidPhone": "Ingresa +51 seguido de un 9 y ocho dígitos.",
+      "consent": "Acepto recibir SMS de emergencia de Rumi solo ante alertas críticas",
+      "consentRequired": "Acepta el envío de SMS para guardar el número.",
+      "save": "Guardar y aceptar",
+      "update": "Actualizar número",
+      "saved": "Guardamos tu número y el consentimiento para SMS de emergencia.",
+      "withdraw": "Retirar consentimiento",
+      "withdrawTitle": "¿Retirar el consentimiento para SMS?",
+      "withdrawDescription": "Eliminaremos tu número y dejarás de recibir SMS de emergencia de Rumi.",
+      "withdrawn": "Retiraste tu consentimiento. Eliminamos tu número de emergencia."
+    }
   },
   "safety": {
     "results": "Resultados del checklist",

@@ -1,4 +1,7 @@
 import { Provider } from '@angular/core';
+import { AlertPhoneGateway } from '../../contexts/iam/application/alert-phone-gateway';
+import { HttpAlertPhoneGateway } from '../../contexts/iam/infrastructure/http-alert-phone-gateway';
+import { MockAlertPhoneGateway } from '../../contexts/iam/infrastructure/mock-alert-phone-gateway';
 import {
   BrowserPushNotifications,
   PushNotifications,
@@ -48,6 +51,10 @@ import { PendingPlatformGateway } from '../../contexts/platform-administration/i
 import { MockPlatformGateway } from '../../contexts/platform-administration/infrastructure/mock-platform-gateway';
 
 export const operationalProviders: Provider[] = [
+  {
+    provide: AlertPhoneGateway,
+    useExisting: environment.useMocks ? MockAlertPhoneGateway : HttpAlertPhoneGateway,
+  },
   ...(environment.useMocks
     ? [{ provide: SubscriptionChanges, useExisting: MockBillingGateway }]
     : []),

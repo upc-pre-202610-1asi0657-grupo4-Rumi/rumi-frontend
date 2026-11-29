@@ -7,10 +7,11 @@ import { environment } from '../../../../environments/environment';
 import { actionState } from '../../../core/http/resource';
 import { AuthFacade } from '../application/auth-facade';
 import { PushNotifications } from '../application/push-notifications';
+import { EmergencySmsSettings } from './emergency-sms-settings';
 
 @Component({
   selector: 'rumi-resident-profile',
-  imports: [MatButtonModule, TranslatePipe],
+  imports: [EmergencySmsSettings, MatButtonModule, TranslatePipe],
   template: `
     <section class="portal-page">
       <header class="portal-heading">
@@ -46,6 +47,7 @@ import { PushNotifications } from '../application/push-notifications';
           <p role="alert">{{ task.failure() | translate }}</p>
         }
       </article>
+      <rumi-emergency-sms-settings />
     </section>
   `,
 })
