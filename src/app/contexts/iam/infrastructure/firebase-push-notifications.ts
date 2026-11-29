@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, Injector, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { defer, firstValueFrom } from 'rxjs';
+import { defer, firstValueFrom, from, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { SessionStore } from '../../../core/auth/session-store';
 import { endpoint, inlineHttpErrors } from '../../../core/http/gateway';
@@ -75,17 +75,7 @@ export class FirebasePushNotifications extends PushNotifications {
         ? await Notification.requestPermission()
         : Notification.permission;
     if (permission !== 'granted') return permission;
-    const client = await this.loadClient();
-    if (!client) return 'unavailable';
-
-    const worker = new URL('firebase-messaging-sw.js', this.document.baseURI);
-    worker.searchParams.set('firebase', JSON.stringify(environment.firebase));
-    await navigator.serviceWorker.register(worker.href);
-    const registration = await navigator.serviceWorker.ready;
-    const token = await client.sdk.getToken(client.messaging, {
-      vapidKey: environment.firebaseVapidKey,
-      serviceWorkerRegistration: registration,
-    });
+    const token = await firstValueFrom(from(this.firebaseToken()).pipe(timeout(15_000)));
     if (!token || this.session.current()?.userId !== actor.userId) return 'unavailable';
 
     const response = await firstValueFrom(
@@ -95,12 +85,26 @@ export class FirebasePushNotifications extends PushNotifications {
           token,
           platform: 'WEB',
         },
-        { context: new HttpContext().set(inlineHttpErrors, true) },
+        { context: new HttpContext().set(inlineHttpErrors, true), timeout: 15_000 },
       ),
     );
     assembleWebDevice(response);
     this.permissionChanged.update((revision) => revision + 1);
     return 'granted';
+  }
+
+  private async firebaseToken(): Promise<string | null> {
+    const client = await this.loadClient();
+    if (!client) return null;
+
+    const worker = new URL('firebase-messaging-sw.js', this.document.baseURI);
+    worker.searchParams.set('firebase', JSON.stringify(environment.firebase));
+    await navigator.serviceWorker.register(worker.href);
+    const registration = await navigator.serviceWorker.ready;
+    return client.sdk.getToken(client.messaging, {
+      vapidKey: environment.firebaseVapidKey,
+      serviceWorkerRegistration: registration,
+    });
   }
 
   private supportsPush(): boolean {

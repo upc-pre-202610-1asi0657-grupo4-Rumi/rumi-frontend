@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
+import { TimeoutError } from 'rxjs';
+import { errorKey } from '../../../core/http/error-copy';
 import { environment } from '../../../../environments/environment';
 import { actionState } from '../../../core/http/resource';
 import { AuthFacade } from '../application/auth-facade';
@@ -55,9 +57,11 @@ export class ResidentProfile {
   protected readonly status = signal<NotificationPermission | 'unavailable' | null>(null);
 
   protected request(): void {
+    this.status.set(null);
     this.task.run(
       () => this.push.requestPermission(),
       (status) => this.status.set(status),
+      (failure) => (failure instanceof TimeoutError ? 'profile.pushTimeout' : errorKey(failure)),
     );
   }
 }

@@ -350,7 +350,8 @@
     "pushDescription": "Enable Rumi notifications in this browser.",
     "enablePush": "Enable notifications",
     "pushRegistered": "Notifications are enabled in this browser.",
-    "pushAlert": "You have a building alert."
+    "pushAlert": "You have a building alert.",
+    "pushTimeout": "The notification service timed out. You can continue using Rumi and try again later."
   },
   "safety": {
     "results": "Checklist results",

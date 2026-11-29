@@ -350,7 +350,8 @@
     "pushDescription": "Activa las notificaciones de Rumi en este navegador.",
     "enablePush": "Activar notificaciones",
     "pushRegistered": "Notificaciones activadas en este navegador.",
-    "pushAlert": "Tienes una alerta de tu edificio."
+    "pushAlert": "Tienes una alerta de tu edificio.",
+    "pushTimeout": "El servicio de notificaciones tardó demasiado. Puedes seguir usando Rumi e intentarlo más tarde."
   },
   "safety": {
     "results": "Resultados del checklist",
