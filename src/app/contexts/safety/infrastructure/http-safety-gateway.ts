@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, of, throwError } from 'rxjs';
+import { catchError, map, of, throwError } from 'rxjs';
 import { endpoint, gatewayError, inlineHttpErrors } from '../../../core/http/gateway';
 import { SafetyGateway } from '../application/safety-gateway';
 import {
@@ -9,6 +9,7 @@ import {
   ChecklistTemplate,
   EvacuationPlan,
 } from '../domain/safety';
+import { assemblePlan, assembleResponse, assembleTemplate } from './safety-assembler';
 
 @Injectable({ providedIn: 'root' })
 export class HttpSafetyGateway extends SafetyGateway {
@@ -21,6 +22,7 @@ export class HttpSafetyGateway extends SafetyGateway {
         context: new HttpContext().set(inlineHttpErrors, true),
       })
       .pipe(
+        map(assemblePlan),
         catchError((error: unknown) =>
           error instanceof HttpErrorResponse && error.status === 404
             ? of(null)
@@ -32,14 +34,18 @@ export class HttpSafetyGateway extends SafetyGateway {
     return throwError(() => gatewayError(501));
   }
   override template() {
-    return this.http.get<ChecklistTemplate>(endpoint('/checklists/templates/current'));
+    return this.http
+      .get<ChecklistTemplate>(endpoint('/checklists/templates/current'))
+      .pipe(map(assembleTemplate));
   }
   override submit(buildingId: string, templateId: string, answers: ChecklistAnswer[]) {
-    return this.http.post<ChecklistResponse>(endpoint('/checklists/responses'), {
-      buildingId,
-      templateId,
-      answers,
-    });
+    return this.http
+      .post<ChecklistResponse>(endpoint('/checklists/responses'), {
+        buildingId,
+        templateId,
+        answers,
+      })
+      .pipe(map(assembleResponse));
   }
   override results() {
     return of(null);
