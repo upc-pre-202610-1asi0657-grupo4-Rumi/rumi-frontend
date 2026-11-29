@@ -43,7 +43,7 @@ export interface Decision {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>
+      <button mat-button type="button" [mat-dialog-close]="undefined">
         {{ data.dismissLabel ?? 'common.cancel' | translate }}
       </button>
       <button
