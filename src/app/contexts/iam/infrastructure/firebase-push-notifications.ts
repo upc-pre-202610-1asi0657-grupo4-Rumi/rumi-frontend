@@ -80,7 +80,8 @@ export class FirebasePushNotifications extends PushNotifications {
 
     const worker = new URL('firebase-messaging-sw.js', this.document.baseURI);
     worker.searchParams.set('firebase', JSON.stringify(environment.firebase));
-    const registration = await navigator.serviceWorker.register(worker.href);
+    await navigator.serviceWorker.register(worker.href);
+    const registration = await navigator.serviceWorker.ready;
     const token = await client.sdk.getToken(client.messaging, {
       vapidKey: environment.firebaseVapidKey,
       serviceWorkerRegistration: registration,
