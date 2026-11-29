@@ -11,7 +11,19 @@ import { RecentEvents } from '../domain/seismic-event';
   template: `
     <section class="surface-card">
       <h2>{{ 'seismic.title' | translate }}</h2>
-      @if (data().syncedAt; as last) {
+      @if (data().feed) {
+        <p class="muted">{{ 'seismic.information' | translate }}</p>
+      }
+      @if (data().stale) {
+        <p class="status-note" role="status">
+          {{ 'seismic.stale' | translate }}
+          @if (data().syncedAt; as last) {
+            {{ 'seismic.sync' | translate }} <rumi-lima-time [value]="last" />
+          } @else {
+            {{ 'seismic.syncUnavailable' | translate }}
+          }
+        </p>
+      } @else if (data().syncedAt; as last) {
         <p class="muted">{{ 'seismic.sync' | translate }} <rumi-lima-time [value]="last" /></p>
       } @else {
         <p class="muted">{{ 'seismic.syncUnavailable' | translate }}</p>

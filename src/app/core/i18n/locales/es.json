@@ -307,7 +307,9 @@
     "reportMap": "Reportar un problema en el mapa",
     "openMap": "Cargar mapa",
     "zoomIn": "Acercar",
-    "zoomOut": "Alejar"
+    "zoomOut": "Alejar",
+    "information": "Reporte informativo del IGP; Rumi no es una alerta oficial.",
+    "stale": "Datos del IGP desactualizados."
   },
   "join": {
     "title": "Invitación al edificio",

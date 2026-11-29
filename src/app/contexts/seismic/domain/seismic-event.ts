@@ -8,8 +8,16 @@ export interface SeismicEvent {
   longitude: number;
   depthKm?: number;
   department?: string;
+  magnitudeScale?: string;
+  reportNumber?: number;
+  depthClass?: string;
+  intensity?: string;
+  region?: string;
+  source?: string;
 }
 export interface RecentEvents {
   events: SeismicEvent[];
   syncedAt: string | null;
+  feed?: string;
+  stale?: boolean;
 }

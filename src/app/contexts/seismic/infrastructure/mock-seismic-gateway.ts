@@ -1,9 +1,13 @@
 import { Injectable } from '@angular/core';
-import { of } from 'rxjs';
+import { map, of } from 'rxjs';
 import { SeismicGateway } from '../application/seismic-gateway';
 
 @Injectable({ providedIn: 'root' })
 export class MockSeismicGateway extends SeismicGateway {
+  override latest() {
+    return this.recent().pipe(map(({ events }) => events[0] ?? null));
+  }
+
   override recent() {
     return of({
       syncedAt: '2026-11-28T10:23:00Z',

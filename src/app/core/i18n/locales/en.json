@@ -307,7 +307,9 @@
     "reportMap": "Report a map issue",
     "openMap": "Load map",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "information": "Informational report from the IGP. Rumi is not an official alert.",
+    "stale": "IGP data is out of date."
   },
   "join": {
     "title": "Building invitation",
