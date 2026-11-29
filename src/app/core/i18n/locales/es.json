@@ -81,7 +81,8 @@
     "passwordRequired": "Ingresa tu contraseña.",
     "password": "Usa al menos 8 caracteres y como máximo 72 bytes.",
     "confirmation": "Repite la misma contraseña.",
-    "required": "Revisa este campo obligatorio."
+    "required": "Revisa este campo obligatorio.",
+    "server": "Revisa este campo y corrige el valor."
   },
   "demo": {
     "access": "Acceso de demostración",
@@ -102,7 +103,11 @@
     "emailInUse": "Ya existe una cuenta con ese correo.",
     "conflict": "La solicitud entra en conflicto con los datos actuales.",
     "tryLater": "Espera un momento antes de volver a intentarlo.",
-    "resetLink": "El enlace de recuperación no es válido o ya venció."
+    "resetLink": "El enlace de recuperación no es válido o ya venció.",
+    "notFound": "El recurso solicitado no está disponible.",
+    "expired": "El enlace o la solicitud ya venció.",
+    "unavailable": "El servicio está temporalmente indisponible. Inténtalo más tarde.",
+    "retryAfter": "El servicio está temporalmente indisponible. Vuelve a intentar en {{ seconds }} s."
   },
   "status": {
     "offline": {

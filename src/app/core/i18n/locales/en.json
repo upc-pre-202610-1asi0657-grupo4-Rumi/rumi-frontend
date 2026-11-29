@@ -81,7 +81,8 @@
     "passwordRequired": "Enter your password.",
     "password": "Use at least 8 characters and at most 72 bytes.",
     "confirmation": "Enter the same password again.",
-    "required": "Check this required field."
+    "required": "Check this required field.",
+    "server": "Review this field and correct the value."
   },
   "demo": {
     "access": "Demo access",
@@ -102,7 +103,11 @@
     "emailInUse": "An account already uses that email address.",
     "conflict": "The request conflicts with the current data.",
     "tryLater": "Wait a moment before trying again.",
-    "resetLink": "The password reset link is invalid or expired."
+    "resetLink": "The password reset link is invalid or expired.",
+    "notFound": "The requested resource is unavailable.",
+    "expired": "The link or request has expired.",
+    "unavailable": "The service is temporarily unavailable. Try again later.",
+    "retryAfter": "The service is temporarily unavailable. Try again in {{ seconds }} s."
   },
   "status": {
     "offline": {

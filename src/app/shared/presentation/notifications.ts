@@ -7,11 +7,15 @@ export class Notifications {
   private readonly snackBar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
-  show(key: string): void {
-    this.snackBar.open(this.translate.instant(key), this.translate.instant('common.close'), {
-      duration: 5000,
-      horizontalPosition: 'end',
-      verticalPosition: 'bottom',
-    });
+  show(key: string, params?: Record<string, string | number>): void {
+    this.snackBar.open(
+      this.translate.instant(key, params),
+      this.translate.instant('common.close'),
+      {
+        duration: 5000,
+        horizontalPosition: 'end',
+        verticalPosition: 'bottom',
+      },
+    );
   }
 }
