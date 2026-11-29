@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard, guestGuard, initialRouteGuard, roleGuard } from './core/guards/auth-guards';
 
 const authPage = () => import('./shells/public/auth-page').then((module) => module.AuthPage);
@@ -39,6 +40,11 @@ export const routes: Routes = [
     title: 'auth.reset.title',
     data: { mode: 'reset' },
     loadComponent: authPage,
+  },
+  {
+    path: 'invitacion',
+    pathMatch: 'full',
+    redirectTo: ({ fragment }) => inject(Router).createUrlTree(['/invitation'], { fragment }),
   },
   {
     path: 'invitation',

@@ -256,7 +256,8 @@
     "warningValue": "Umbral de advertencia",
     "criticalValue": "Umbral crítico",
     "thresholdRule": "El valor crítico debe ser mayor que el valor de advertencia.",
-    "confirmSensor": "Se actualizará el estado del sensor."
+    "confirmSensor": "Se actualizará el estado del sensor.",
+    "syncing": "Estamos vinculando el edificio a tu cuenta."
   },
   "billing": {
     "title": "Suscripción",

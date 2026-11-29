@@ -5,6 +5,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { errorKey } from '../../../core/http/error-copy';
+import { applyFieldErrors } from '../../../core/http/field-errors';
 import { actionState } from '../../../core/http/resource';
 import { AuthFacade } from '../../iam/application/auth-facade';
 import { BuildingGateway } from '../application/building-gateway';
@@ -34,7 +36,12 @@ import { refreshMembership } from '../application/membership-refresh';
                 [type]="field === 'name' || field === 'address' ? 'text' : 'number'"
                 [formControlName]="field"
               />
-              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+              <mat-error>{{
+                (form.controls[field].hasError('server')
+                  ? 'validation.server'
+                  : 'validation.required'
+                ) | translate
+              }}</mat-error>
             </mat-form-field>
           }
           <button mat-flat-button [disabled]="createTask.running()" type="submit">
@@ -46,8 +53,16 @@ import { refreshMembership } from '../application/membership-refresh';
         </form>
       } @else {
         <div class="surface-card">
-          <p role="status">{{ 'buildings.created' | translate }}</p>
-          <button mat-flat-button type="button" [disabled]="syncTask.running()" (click)="sync()">
+          <p role="status">
+            {{ (syncTask.running() ? 'buildings.syncing' : 'buildings.created') | translate }}
+          </p>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="syncTask.running()"
+            [attr.aria-busy]="syncTask.running()"
+            (click)="sync()"
+          >
             {{ 'common.continue' | translate }}
           </button>
           @if (syncTask.failure()) {
@@ -68,8 +83,8 @@ export class BuildingCreate {
   protected readonly created = signal('');
   protected readonly fields = ['name', 'address', 'floors', 'constructionYear', 'units'] as const;
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    address: ['', [Validators.required, Validators.pattern(/\S/)]],
+    name: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
+    address: ['', [Validators.required, Validators.maxLength(200), Validators.pattern(/\S/)]],
     floors: [1, [Validators.required, Validators.min(1)]],
     constructionYear: [
       2020,
@@ -90,6 +105,14 @@ export class BuildingCreate {
       (building) => {
         this.created.set(building.id);
         this.sync();
+      },
+      (error) => {
+        const field = applyFieldErrors(this.form, error);
+        if (field)
+          this.host.nativeElement
+            .querySelector<HTMLInputElement>('input[formControlName="' + field + '"]')
+            ?.focus();
+        return errorKey(error);
       },
     );
   }

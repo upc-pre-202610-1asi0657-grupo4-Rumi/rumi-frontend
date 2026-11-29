@@ -44,11 +44,14 @@ import { LanguageSwitch } from '../../shared/presentation/language-switch';
       <section class="surface-card portal-form">
         <h1>{{ 'join.title' | translate }}</h1>
         @if (membership(); as item) {
-          <p>{{ 'join.accepted' | translate }}</p>
+          <p role="status">
+            {{ (syncTask.running() ? 'buildings.syncing' : 'join.accepted') | translate }}
+          </p>
           <button
             mat-flat-button
             type="button"
             [disabled]="syncTask.running()"
+            [attr.aria-busy]="syncTask.running()"
             (click)="enter(item.buildingId)"
           >
             {{ 'common.continue' | translate }}
@@ -146,9 +149,10 @@ export class InvitationPage {
     try {
       const url = new URL(this.link.value, this.document.baseURI);
       const expected = new URL('invitation', this.document.baseURI);
+      const alias = new URL('invitacion', this.document.baseURI);
       if (
         url.origin !== expected.origin ||
-        url.pathname !== expected.pathname ||
+        (url.pathname !== expected.pathname && url.pathname !== alias.pathname) ||
         !this.flow.capture(url.hash)
       ) {
         this.invalid.set(true);

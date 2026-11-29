@@ -256,7 +256,8 @@
     "warningValue": "Warning threshold",
     "criticalValue": "Critical threshold",
     "thresholdRule": "The critical value must be higher than the warning value.",
-    "confirmSensor": "The sensor status will be updated."
+    "confirmSensor": "The sensor status will be updated.",
+    "syncing": "Linking the building to your account."
   },
   "billing": {
     "title": "Subscription",
