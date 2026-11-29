@@ -8,7 +8,6 @@ import { SeismicEvent } from '../domain/seismic-event';
   selector: 'rumi-event-map',
   imports: [TranslatePipe],
   template: `
-    <link rel="stylesheet" href="assets/leaflet/leaflet.css" />
     <div #map class="event-map" role="region" [attr.aria-label]="'seismic.map' | translate"></div>
     @if (failed()) {
       <p role="status">{{ 'errors.connection' | translate }}</p>
@@ -26,6 +25,7 @@ export class EventMap {
     effect((cleanup) => {
       const host = this.mapHost()?.nativeElement;
       if (!host) return;
+      this.loadStyles(host.ownerDocument);
       const events = this.events().filter(
         (event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude),
       );
@@ -70,5 +70,14 @@ export class EventMap {
         view?.remove();
       });
     });
+  }
+
+  private loadStyles(document: Document): void {
+    if (document.getElementById('leaflet-styles')) return;
+    const link = document.createElement('link');
+    link.id = 'leaflet-styles';
+    link.rel = 'stylesheet';
+    link.href = new URL('assets/leaflet/leaflet.css', document.baseURI).href;
+    document.head.append(link);
   }
 }
