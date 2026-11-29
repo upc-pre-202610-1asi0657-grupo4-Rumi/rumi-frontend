@@ -8,6 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
+import { errorKey } from '../../../core/http/error-copy';
+import { applyFieldErrors } from '../../../core/http/field-errors';
 import { routeBuildingId } from '../../../core/http/building-route';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
@@ -93,7 +95,10 @@ import { Sensor } from '../domain/building';
               <mat-form-field appearance="outline"
                 ><mat-label>{{ 'buildings.zone' | translate }}</mat-label
                 ><input matInput formControlName="zone" /><mat-error>{{
-                  'validation.required' | translate
+                  (sensorForm.controls.zone.hasError('server')
+                    ? 'validation.server'
+                    : 'validation.required'
+                  ) | translate
                 }}</mat-error></mat-form-field
               >
               <mat-form-field appearance="outline">
@@ -106,6 +111,7 @@ import { Sensor } from '../domain/building';
                     'buildings.sensorType.INCLINOMETER' | translate
                   }}</mat-option>
                 </mat-select>
+                <mat-error>{{ 'validation.server' | translate }}</mat-error>
               </mat-form-field>
               <button
                 mat-flat-button
@@ -125,12 +131,24 @@ import { Sensor } from '../domain/building';
               <h2>{{ 'buildings.thresholds' | translate }}</h2>
               <mat-form-field appearance="outline"
                 ><mat-label>{{ 'buildings.warningValue' | translate }}</mat-label
-                ><input matInput type="number" min="0" step="any" formControlName="warningValue"
-              /></mat-form-field>
+                ><input matInput type="number" min="0" step="any" formControlName="warningValue" />
+                <mat-error>{{
+                  (thresholdForm.controls.warningValue.hasError('server')
+                    ? 'validation.server'
+                    : 'validation.required'
+                  ) | translate
+                }}</mat-error></mat-form-field
+              >
               <mat-form-field appearance="outline"
                 ><mat-label>{{ 'buildings.criticalValue' | translate }}</mat-label
-                ><input matInput type="number" min="0" step="any" formControlName="criticalValue"
-              /></mat-form-field>
+                ><input matInput type="number" min="0" step="any" formControlName="criticalValue" />
+                <mat-error>{{
+                  (thresholdForm.controls.criticalValue.hasError('server')
+                    ? 'validation.server'
+                    : 'validation.required'
+                  ) | translate
+                }}</mat-error></mat-form-field
+              >
               <button
                 mat-flat-button
                 type="submit"
@@ -188,6 +206,10 @@ export class BuildingSettings {
         this.sensorForm.reset();
         this.data.reload();
       },
+      (error) => {
+        applyFieldErrors(this.sensorForm, error);
+        return errorKey(error);
+      },
     );
   }
 
@@ -221,6 +243,10 @@ export class BuildingSettings {
       () => {
         this.thresholdForm.reset();
         this.data.reload();
+      },
+      (error) => {
+        applyFieldErrors(this.thresholdForm, error);
+        return errorKey(error);
       },
     );
   }

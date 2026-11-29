@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
+import { errorKey } from '../../../core/http/error-copy';
+import { applyFieldErrors } from '../../../core/http/field-errors';
 import { routeBuildingId } from '../../../core/http/building-route';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
@@ -95,12 +97,24 @@ import { DamageReport, Inspection, ReportSeverity } from '../domain/maintenance'
               <h2>{{ 'maintenance.schedule' | translate }}</h2>
               <mat-form-field appearance="outline"
                 ><mat-label>{{ 'maintenance.engineer' | translate }}</mat-label
-                ><input matInput formControlName="engineerName"
-              /></mat-form-field>
+                ><input matInput formControlName="engineerName" />
+                <mat-error>{{
+                  (scheduleForm.controls.engineerName.hasError('server')
+                    ? 'validation.server'
+                    : 'validation.required'
+                  ) | translate
+                }}</mat-error></mat-form-field
+              >
               <mat-form-field appearance="outline"
                 ><mat-label>{{ 'maintenance.scheduleDate' | translate }}</mat-label
-                ><input matInput type="datetime-local" formControlName="date"
-              /></mat-form-field>
+                ><input matInput type="datetime-local" formControlName="date" />
+                <mat-error>{{
+                  (scheduleForm.controls.date.hasError('server')
+                    ? 'validation.server'
+                    : 'validation.required'
+                  ) | translate
+                }}</mat-error></mat-form-field
+              >
               <button
                 mat-flat-button
                 type="submit"
@@ -209,6 +223,10 @@ export class MaintenancePage {
       () => {
         this.scheduleForm.reset();
         this.data.reload();
+      },
+      (error) => {
+        applyFieldErrors(this.scheduleForm, error, { scheduledDate: 'date' });
+        return errorKey(error);
       },
     );
   }
