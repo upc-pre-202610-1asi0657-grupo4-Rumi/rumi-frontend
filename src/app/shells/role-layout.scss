@@ -1,10 +1,12 @@
 :host {
-  display: block;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .role-layout {
-  min-height: calc(100svh - 6rem);
+  flex: 1;
   background: var(--surface);
 }
 
@@ -19,8 +21,26 @@ mat-sidenav.compact {
   width: 4.75rem;
 }
 
-.sidebar-logo {
+.sidebar-header {
+  display: flex;
+  align-items: center;
   min-height: 4.75rem;
+  padding-inline: 0.65rem;
+}
+
+.compact .sidebar-header {
+  flex-direction: column;
+  padding-block: 0.65rem 0;
+}
+
+.sidebar-toggle {
+  flex: none;
+  color: var(--primary);
+}
+
+.sidebar-logo {
+  flex: 1;
+  min-height: 3rem;
   display: flex;
   align-items: center;
   justify-content: center;

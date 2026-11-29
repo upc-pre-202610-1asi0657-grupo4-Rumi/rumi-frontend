@@ -6,26 +6,45 @@
     [opened]="!mobile() || drawerOpen()"
     (closed)="closeDrawer()"
   >
-    <a [routerLink]="home" class="sidebar-logo" (click)="closeDrawer()">
-      @if (compact() && !mobile()) {
-        <img
-          src="assets/brand/rumi-isotipo.png"
-          width="36"
-          height="36"
-          [alt]="'common.appName' | translate"
-        />
-      } @else {
-        <span class="wordmark">
+    <div class="sidebar-header">
+      <a [routerLink]="home" class="sidebar-logo" (click)="closeDrawer()">
+        @if (compact() && !mobile()) {
           <img
-            src="assets/brand/rumi-logo.png"
-            width="2508"
-            height="627"
+            src="assets/brand/rumi-isotipo.png"
+            width="36"
+            height="36"
             [alt]="'common.appName' | translate"
           />
-        </span>
+        } @else {
+          <span class="wordmark">
+            <img
+              src="assets/brand/rumi-logo.png"
+              width="2508"
+              height="627"
+              [alt]="'common.appName' | translate"
+            />
+          </span>
+        }
+      </a>
+      @if (!mobile()) {
+        <button
+          mat-icon-button
+          type="button"
+          class="sidebar-toggle"
+          aria-controls="role-menu"
+          [attr.aria-expanded]="!compact()"
+          [attr.aria-label]="
+            (compact() ? 'common.expandSidebar' : 'common.collapseSidebar') | translate
+          "
+          (click)="toggleSidebar()"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="compact() ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'" />
+          </svg>
+        </button>
       }
-    </a>
-    <nav class="sidebar-nav" [attr.aria-label]="'common.mainNavigation' | translate">
+    </div>
+    <nav id="role-menu" class="sidebar-nav" [attr.aria-label]="'common.mainNavigation' | translate">
       @for (item of navigation(); track item.label) {
         <a
           [routerLink]="item.path"
@@ -50,33 +69,36 @@
 
   <mat-sidenav-content>
     <header class="role-topbar">
-      <button
-        mat-icon-button
-        type="button"
-        aria-controls="role-navigation"
-        [attr.aria-label]="'common.menu' | translate"
-        [attr.aria-expanded]="mobile() ? drawerOpen() : !compact()"
-        (click)="toggleMenu()"
-      >
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="building-select">
-        <mat-label>{{ 'common.building' | translate }}</mat-label>
-        <mat-select
-          [value]="selected()"
-          [disabled]="buildingIds().length === 0"
-          [placeholder]="'roles.' + roleLabel + '.noSelection' | translate"
-          (selectionChange)="chooseBuilding($event.value)"
+      @if (mobile()) {
+        <button
+          mat-icon-button
+          type="button"
+          aria-controls="role-navigation"
+          [attr.aria-label]="'common.menu' | translate"
+          [attr.aria-expanded]="drawerOpen()"
+          (click)="toggleMenu()"
         >
-          @for (id of buildingIds(); track id; let i = $index) {
-            <mat-option [value]="id">{{
-              nameFor(id) ?? ('common.buildingOption' | translate: { number: i + 1 })
-            }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      }
+      @if (buildingIds().length > 1) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="building-select">
+          <mat-label>{{ 'common.building' | translate }}</mat-label>
+          <mat-select
+            [value]="selected()"
+            [placeholder]="'common.chooseBuilding' | translate"
+            (selectionChange)="chooseBuilding($event.value)"
+          >
+            @for (id of buildingIds(); track id; let i = $index) {
+              <mat-option [value]="id">{{
+                nameFor(id) ?? ('common.buildingOption' | translate: { number: i + 1 })
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
       <div class="topbar-actions">
         <rumi-language-switch />
         <button

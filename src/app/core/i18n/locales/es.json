@@ -26,7 +26,10 @@
     "reason": "Motivo",
     "demoData": "Datos de demostración",
     "save": "Guardar",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "chooseBuilding": "Seleccionar edificio",
+    "expandSidebar": "Expandir barra lateral",
+    "collapseSidebar": "Contraer barra lateral"
   },
   "auth": {
     "login": {
@@ -127,7 +130,6 @@
     "building": {
       "name": "Administración de edificios",
       "title": "Resumen del edificio",
-      "noSelection": "Sin edificio",
       "emptyTitle": "Aún no administras edificios",
       "emptyDescription": "Registra el edificio que administras para empezar.",
       "action": "Registra tu edificio"
@@ -135,15 +137,13 @@
     "resident": {
       "name": "Portal de residentes",
       "title": "Inicio del residente",
-      "noSelection": "Sin edificio",
       "emptyTitle": "Aún no estás vinculado a un edificio",
       "emptyDescription": "Usa el enlace que te envió tu administrador para unirte.",
       "action": "Únete con tu invitación"
     },
     "platform": {
       "name": "Administración de plataforma",
-      "title": "Resumen de plataforma",
-      "noSelection": "Sin acceso operativo"
+      "title": "Resumen de plataforma"
     }
   },
   "dashboard": {

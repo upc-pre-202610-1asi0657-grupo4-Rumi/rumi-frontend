@@ -26,7 +26,10 @@
     "reason": "Reason",
     "demoData": "Demo data",
     "save": "Save",
-    "continue": "Continue"
+    "continue": "Continue",
+    "chooseBuilding": "Select a building",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar"
   },
   "auth": {
     "login": {
@@ -127,7 +130,6 @@
     "building": {
       "name": "Building administration",
       "title": "Building overview",
-      "noSelection": "No building",
       "emptyTitle": "You don’t manage any buildings yet",
       "emptyDescription": "Register the building you manage to get started.",
       "action": "Register your building"
@@ -135,15 +137,13 @@
     "resident": {
       "name": "Resident portal",
       "title": "Resident home",
-      "noSelection": "No building",
       "emptyTitle": "You haven’t joined a building yet",
       "emptyDescription": "Use the invitation link sent by your building administrator.",
       "action": "Join with your invitation"
     },
     "platform": {
       "name": "Platform administration",
-      "title": "Platform overview",
-      "noSelection": "No operational access"
+      "title": "Platform overview"
     }
   },
   "dashboard": {

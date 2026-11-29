@@ -21,7 +21,6 @@ import { Role, roleHome } from '../contexts/iam/domain/auth';
 import { DemoAccess } from '../core/auth/demo-access';
 import { LanguageSwitch } from '../shared/presentation/language-switch';
 import { roleNavigation } from './role-navigation';
-import { roleLabels } from './role-labels';
 
 @Component({
   selector: 'rumi-role-layout',
@@ -49,7 +48,6 @@ export class RoleLayout {
 
   protected readonly role = this.route.snapshot.data['role'] as Role;
   protected readonly home = roleHome[this.role];
-  protected readonly roleLabel = roleLabels[this.role];
   protected readonly session = this.auth.session;
   protected readonly compact = signal(false);
   protected readonly drawerOpen = signal(false);
@@ -71,8 +69,11 @@ export class RoleLayout {
   protected readonly navigation = computed(() => roleNavigation(this.role, this.selected()));
 
   protected toggleMenu(): void {
-    if (this.mobile()) this.drawerOpen.update((visible) => !visible);
-    else this.compact.update((compact) => !compact);
+    this.drawerOpen.update((visible) => !visible);
+  }
+
+  protected toggleSidebar(): void {
+    this.compact.update((compact) => !compact);
   }
 
   protected closeDrawer(): void {

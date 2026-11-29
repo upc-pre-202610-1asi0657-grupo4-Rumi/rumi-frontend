@@ -1,13 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { MatProgressBar } from '@angular/material/progress-bar';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadingService } from './core/http/loading-service';
 
 @Component({
   selector: 'rumi-root',
-  imports: [RouterOutlet, RouterLink, TranslatePipe, MatProgressBar],
+  imports: [RouterOutlet, TranslatePipe, MatProgressBar],
   templateUrl: './app.html',
   host: {
     '(window:online)': 'online.set(true)',
