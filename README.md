@@ -50,11 +50,29 @@ All application endpoints below are relative to `/api/v1`.
 | Earthquakes                     | `GET /seismic-events/recent?limit=20`. The adapter also implements `GET /seismic-events/latest`.                                                                                                                             | Sample catalog                                            |
 | Evacuation and checklist        | `GET /evacuation-plans`, `GET /checklists/templates/current`, `POST /checklists/responses`                                                                                                                                   | Plan editing and checklist results                        |
 | Inspections and damage          | `GET/POST /inspections`, `PATCH /inspections/{id}/start`, `PATCH /inspections/{id}/complete`, `GET /damage-reports/board`, `PATCH /damage-reports/{id}/review`. `POST /damage-reports` requires an uploaded photo reference. | Upload and submission of a photo from the resident screen |
-| Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`                                                                                                             | Checkout and payment simulation                           |
+| Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`, `POST /subscriptions/{id}/checkout`, `POST /subscriptions/{id}/checkout/confirm`                           | Checkout and payment simulation                           |
 | Notification preferences        | `POST /device-tokens` after the user grants permission and FCM creates a Web token                                                                                                                                           | Browser permission prompt                                 |
 | Platform                        | Pending contract                                                                                                                                                                                                             | Operations, auditing and time-limited support             |
 
 The source of truth is each service’s `docs/openapi.json` on its `develop` branch. The provisional contracts and affected screens are listed in [backend-gaps.md](docs/backend-gaps.md).
+
+### Verify Mercado Pago Checkout Pro
+
+Set `PAYMENTS_PROVIDER=mercadopago` and `MERCADOPAGO_CHECKOUT_URL=sandbox` in the backend environment. Put the seller’s sandbox token in the private Compose environment. Set `FRONTEND_BASE_URL` to the exact frontend origin used for the test.
+
+1. Run `npm run start:api` and open Rumi in an incognito window. Register an administrator, add a building and choose the annual plan.
+2. Review the return instructions in Rumi and continue to the hosted Mercado Pago checkout. Use the sandbox buyer flow and the APRO scenario from the [Mercado Pago test purchase guide](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases).
+3. On localhost, select **Volver al sitio** in Mercado Pago. Use the same tab so Rumi can recover the subscription ID. Rumi sends only `payment_id` to the confirmation endpoint and displays the returned subscription status, plan and expiry.
+4. With a pending payment, select **Verificar de nuevo**. A rejected payment offers another checkout. Opening the return route without a payment ID shows the current subscription and offers another checkout when available.
+
+### Verify FCM delivery after the backend credentials are fixed
+
+1. Configure Notification with `PUSH_PROVIDER=fcm` and the service account for the same Firebase project as the Web client. Keep it outside the frontend and version control. Follow [the backend deployment guide](https://github.com/upc-pre-202610-1asi0657-grupo4-Rumi/rumi-backend/blob/develop/deploy/README.md#alertas-push-firebase-cloud-messaging).
+2. Sign in as a building member and open **My profile → Enable notifications** in a browser that supports push. Register each browser you want to test. Registration links the device to the user. Send alerts after the user joins the building.
+3. Generate a new **CRITICAL** alert for that building in the local stack. The backend [push test procedure](https://github.com/upc-pre-202610-1asi0657-grupo4-Rumi/rumi-backend/blob/develop/deploy/scripts/e2e-push-alert.sh) shows how to publish a test risk event. Use the FCM provider for the real delivery check.
+4. With Rumi focused, verify the toast displays the received title and body and its live region announces CRITICAL alerts assertively. With Rumi in the background, generate a second alert and click the browser notification. It should open or focus Rumi at `/alerts/:alertId`, including on localhost.
+
+FCM delivery remains pending verification while the backend receives HTTP 403 from Firebase.
 
 ## Architecture
 
