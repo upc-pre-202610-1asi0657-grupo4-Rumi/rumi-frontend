@@ -15,6 +15,9 @@ import { Observable, filter } from 'rxjs';
 export interface Decision {
   title: string;
   description: string;
+  descriptionParams?: Record<string, string | number>;
+  confirmLabel?: string;
+  dismissLabel?: string;
   needsReason?: boolean;
 }
 
@@ -31,7 +34,7 @@ export interface Decision {
   template: `
     <h2 mat-dialog-title>{{ data.title | translate }}</h2>
     <mat-dialog-content>
-      <p>{{ data.description | translate }}</p>
+      <p>{{ data.description | translate: data.descriptionParams }}</p>
       @if (data.needsReason) {
         <mat-form-field appearance="outline" class="full-field">
           <mat-label>{{ 'common.reason' | translate }}</mat-label>
@@ -40,14 +43,16 @@ export interface Decision {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | translate }}</button>
+      <button mat-button type="button" mat-dialog-close>
+        {{ data.dismissLabel ?? 'common.cancel' | translate }}
+      </button>
       <button
         mat-flat-button
         type="button"
         [disabled]="data.needsReason && reason.invalid"
         (click)="confirm()"
       >
-        {{ 'common.confirm' | translate }}
+        {{ data.confirmLabel ?? 'common.confirm' | translate }}
       </button>
     </mat-dialog-actions>
   `,

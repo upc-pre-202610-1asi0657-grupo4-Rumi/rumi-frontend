@@ -46,6 +46,7 @@ import { CheckoutActions, paymentFailure } from './checkout-actions';
                 } @else if (
                   state.data.status === 'REJECTED' ||
                   (!state.data.status &&
+                    !subscription.periodEndChange &&
                     (subscription.status === 'ACTIVE' || subscription.status === 'PENDING_PAYMENT'))
                 ) {
                   <button
