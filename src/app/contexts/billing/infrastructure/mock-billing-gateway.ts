@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { defer, delay, of } from 'rxjs';
+import { defer, delay, forkJoin, map, of } from 'rxjs';
 import { DemoRecords } from '../../../core/config/demo-records';
 import { gatewayError } from '../../../core/http/gateway';
 import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
@@ -23,6 +23,9 @@ const samplePayment: Payment = {
   amount: 1990,
   currency: 'PEN',
   status: 'APPROVED',
+  provider: 'FAKE',
+  providerPaymentId: 'demo-payment',
+  paymentMethod: 'fake',
   paidAt: '2026-11-01T10:00:00Z',
 };
 
@@ -86,6 +89,9 @@ export class MockBillingGateway extends BillingGateway {
       amount: subscription.plan.price,
       currency: subscription.plan.currency,
       status: 'APPROVED',
+      provider: 'FAKE',
+      providerPaymentId: 'demo-' + crypto.randomUUID(),
+      paymentMethod: 'fake',
       paidAt: started.toISOString(),
     };
     this.records.write('payments', [...this.history(), payment]);
@@ -102,6 +108,7 @@ export class MockBillingGateway extends BillingGateway {
           : item,
       ),
     );
+    return payment;
   }
 
   private subscriptions(): Subscription[] {
@@ -109,7 +116,14 @@ export class MockBillingGateway extends BillingGateway {
   }
 
   private history(): Payment[] {
-    return this.records.read('payments', [samplePayment]);
+    return this.records
+      .read('payments', [samplePayment])
+      .map((payment) => ({
+        ...payment,
+        provider: payment.provider ?? 'FAKE',
+        providerPaymentId: payment.providerPaymentId ?? payment.id,
+        paymentMethod: payment.paymentMethod ?? null,
+      }));
   }
 }
 
@@ -120,11 +134,32 @@ export class MockPaymentGateway extends PaymentGateway {
 
   override checkout(subscriptionId: string, buildingId: string) {
     return defer(() => {
-      this.billing.confirmDemoPayment(subscriptionId);
+      const payment = this.billing.confirmDemoPayment(subscriptionId);
       return of({
+        checkoutId: payment.id,
         checkoutUrl:
-          '/building/' + encodeURIComponent(buildingId) + '/billing/result?status=approved',
+          'building/' +
+          encodeURIComponent(buildingId) +
+          '/billing/result?payment_id=' +
+          encodeURIComponent(payment.providerPaymentId),
+        amount: payment.amount,
+        currency: payment.currency,
+        expiresAt: new Date(Date.now() + 1800000).toISOString(),
       });
     });
+  }
+
+  override confirm(subscriptionId: string, paymentId: string, buildingId: string) {
+    return forkJoin({
+      subscription: this.billing.current(buildingId),
+      payments: this.billing.payments(subscriptionId),
+    }).pipe(
+      map(({ subscription, payments }) => {
+        if (!subscription || subscription.id !== subscriptionId) throw gatewayError(404);
+        const payment = payments.find((item) => item.providerPaymentId === paymentId);
+        if (!payment) throw gatewayError(422);
+        return { status: payment.status, payment, subscription };
+      }),
+    );
   }
 }

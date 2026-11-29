@@ -11,6 +11,26 @@ export function assembleSubscription(dto: Subscription): Subscription {
 }
 
 export function assemblePayment(dto: Payment): Payment {
-  const { id, subscriptionId, amount, currency, status, paidAt } = dto;
-  return { id, subscriptionId, amount, currency, status, paidAt };
+  const {
+    id,
+    subscriptionId,
+    amount,
+    currency,
+    status,
+    paidAt,
+    provider,
+    providerPaymentId,
+    paymentMethod,
+  } = dto;
+  return {
+    id,
+    subscriptionId,
+    amount,
+    currency,
+    status,
+    paidAt,
+    provider,
+    providerPaymentId,
+    paymentMethod,
+  };
 }

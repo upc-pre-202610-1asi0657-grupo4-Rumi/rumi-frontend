@@ -2,10 +2,8 @@ import { Provider } from '@angular/core';
 import { PushNotifications } from '../../contexts/iam/application/push-notifications';
 import { FirebasePushNotifications } from '../../contexts/iam/infrastructure/firebase-push-notifications';
 import { BillingGateway, PaymentGateway } from '../../contexts/billing/application/billing-gateway';
-import {
-  HttpBillingGateway,
-  PendingPaymentGateway,
-} from '../../contexts/billing/infrastructure/http-billing-gateway';
+import { HttpBillingGateway } from '../../contexts/billing/infrastructure/http-billing-gateway';
+import { HttpPaymentGateway } from '../../contexts/billing/infrastructure/http-payment-gateway';
 import { BuildingGateway } from '../../contexts/building-management/application/building-gateway';
 import { HttpBuildingGateway } from '../../contexts/building-management/infrastructure/http-building-gateway';
 import {
@@ -39,7 +37,7 @@ export const operationalProviders: Provider[] = [
   { provide: BuildingGateway, useExisting: HttpBuildingGateway },
   { provide: AlertGateway, useExisting: HttpAlertGateway },
   { provide: BillingGateway, useExisting: HttpBillingGateway },
-  { provide: PaymentGateway, useExisting: PendingPaymentGateway },
+  { provide: PaymentGateway, useExisting: HttpPaymentGateway },
   { provide: MonitoringGateway, useExisting: PendingMonitoringGateway },
   { provide: SeismicGateway, useExisting: HttpSeismicGateway },
 ];

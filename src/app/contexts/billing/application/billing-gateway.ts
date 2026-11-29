@@ -1,5 +1,12 @@
 import { Observable } from 'rxjs';
-import { Payment, Plan, PlanCode, Subscription } from '../domain/billing';
+import {
+  Checkout,
+  Payment,
+  PaymentConfirmation,
+  Plan,
+  PlanCode,
+  Subscription,
+} from '../domain/billing';
 
 export abstract class BillingGateway {
   abstract plans(): Observable<Plan[]>;
@@ -9,9 +16,11 @@ export abstract class BillingGateway {
 }
 
 export abstract class PaymentGateway {
-  abstract readonly mode: 'demo' | 'external' | 'pending';
-  abstract checkout(
+  abstract readonly mode: 'demo' | 'external';
+  abstract checkout(subscriptionId: string, buildingId: string): Observable<Checkout>;
+  abstract confirm(
     subscriptionId: string,
+    paymentId: string,
     buildingId: string,
-  ): Observable<{ checkoutUrl: string }>;
+  ): Observable<PaymentConfirmation>;
 }

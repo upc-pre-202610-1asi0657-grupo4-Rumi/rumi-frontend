@@ -74,20 +74,16 @@ import { PlanCode, Subscription } from '../domain/billing';
                 <p>{{ 'billing.expires' | translate }} <rumi-lima-time [value]="expires" /></p>
               }
               @if (subscription.status === 'PENDING_PAYMENT') {
-                @if (payment.mode !== 'pending') {
-                  <div class="row-actions">
-                    <button
-                      mat-flat-button
-                      type="button"
-                      [disabled]="task.running()"
-                      (click)="checkout(subscription.id)"
-                    >
-                      {{ checkoutTitle | translate }}
-                    </button>
-                  </div>
-                } @else {
-                  <p class="muted">{{ 'billing.paymentPending' | translate }}</p>
-                }
+                <div class="row-actions">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="task.running()"
+                    (click)="checkout(subscription.id)"
+                  >
+                    {{ checkoutTitle | translate }}
+                  </button>
+                </div>
               }
             } @else {
               <p>{{ 'billing.noSubscription' | translate }}</p>

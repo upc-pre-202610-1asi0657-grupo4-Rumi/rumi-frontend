@@ -6,10 +6,8 @@ import {
 import { FirebasePushNotifications } from '../../contexts/iam/infrastructure/firebase-push-notifications';
 import { environment } from '../../../environments/environment';
 import { BillingGateway, PaymentGateway } from '../../contexts/billing/application/billing-gateway';
-import {
-  HttpBillingGateway,
-  PendingPaymentGateway,
-} from '../../contexts/billing/infrastructure/http-billing-gateway';
+import { HttpBillingGateway } from '../../contexts/billing/infrastructure/http-billing-gateway';
+import { HttpPaymentGateway } from '../../contexts/billing/infrastructure/http-payment-gateway';
 import {
   MockBillingGateway,
   MockPaymentGateway,
@@ -80,7 +78,7 @@ export const operationalProviders: Provider[] = [
   },
   {
     provide: PaymentGateway,
-    useExisting: environment.useMocks ? MockPaymentGateway : PendingPaymentGateway,
+    useExisting: environment.useMocks ? MockPaymentGateway : HttpPaymentGateway,
   },
   {
     provide: MonitoringGateway,

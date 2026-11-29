@@ -20,5 +20,22 @@ export interface Payment {
   amount: number;
   currency: string;
   status: 'APPROVED' | 'REJECTED';
+  provider: 'MERCADOPAGO' | 'FAKE';
+  providerPaymentId: string;
+  paymentMethod: string | null;
   paidAt: string;
+}
+
+export interface Checkout {
+  checkoutId: string;
+  checkoutUrl: string;
+  amount: number;
+  currency: string;
+  expiresAt: string;
+}
+
+export interface PaymentConfirmation {
+  status: 'APPROVED' | 'REJECTED' | 'PENDING';
+  payment: Payment | null;
+  subscription: Subscription;
 }

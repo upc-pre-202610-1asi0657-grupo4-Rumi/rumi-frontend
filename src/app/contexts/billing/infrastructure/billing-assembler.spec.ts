@@ -56,7 +56,7 @@ describe('billing response assemblers', () => {
     });
   });
 
-  it('maps the payment history without card fields', () => {
+  it('maps the payment provider and method', () => {
     const data = (
       [
         {
@@ -65,14 +65,19 @@ describe('billing response assemblers', () => {
           amount: 199,
           currency: 'PEN',
           status: 'APPROVED',
-          cardBrand: 'VISA',
-          cardLast4: '1111',
+          provider: 'MERCADOPAGO',
+          providerPaymentId: '1325438765',
+          paymentMethod: 'visa',
           paidAt: '2026-11-21T15:05:00Z',
         },
       ] as const
     )[0];
     const result = assemblePayment(data);
     expect(result.paidAt).toBe(data.paidAt);
-    expect(result).not.toHaveProperty('cardLast4');
+    expect(result).toMatchObject({
+      provider: 'MERCADOPAGO',
+      providerPaymentId: '1325438765',
+      paymentMethod: 'visa',
+    });
   });
 });

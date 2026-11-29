@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, map, of, tap, throwError } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
-import { endpoint, gatewayError } from '../../../core/http/gateway';
-import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
+import { endpoint } from '../../../core/http/gateway';
+import { BillingGateway } from '../application/billing-gateway';
 import { Payment, Plan, PlanCode, Subscription } from '../domain/billing';
 import { assemblePayment, assemblePlan, assembleSubscription } from './billing-assembler';
 
@@ -69,14 +69,5 @@ export class HttpBillingGateway extends BillingGateway {
 
   private path(id: string): string {
     return endpoint('/subscriptions/') + encodeURIComponent(id);
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class PendingPaymentGateway extends PaymentGateway {
-  readonly mode = 'pending';
-
-  override checkout() {
-    return throwError(() => gatewayError(501));
   }
 }
