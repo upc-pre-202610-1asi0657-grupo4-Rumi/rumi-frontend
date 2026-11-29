@@ -38,12 +38,6 @@ export const buildingRoutes: Routes = [
           import('../../contexts/billing/presentation/billing-result').then((m) => m.BillingResult),
       },
       {
-        path: 'billing/result',
-        title: 'billing.result',
-        loadComponent: () =>
-          import('../../contexts/billing/presentation/billing-result').then((m) => m.BillingResult),
-      },
-      {
         path: ':buildingId/alerts/:alertId',
         title: 'alerts.details',
         canActivate: [buildingMemberGuard],

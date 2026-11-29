@@ -2,10 +2,10 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { forkJoin, map, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { routeBuildingId } from '../../../core/http/building-route';
 import { errorKey } from '../../../core/http/error-copy';
 import { actionState, loadResource } from '../../../core/http/resource';
@@ -13,9 +13,10 @@ import { Languages } from '../../../core/i18n/language';
 import { DataState } from '../../../shared/presentation/data-state';
 import { confirmDecision } from '../../../shared/presentation/decision-dialog';
 import { LimaTime } from '../../../shared/presentation/lima-time';
-import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
+import { BillingGateway } from '../application/billing-gateway';
 import { planFromParam } from '../application/plan-onboarding';
 import { PlanCode, Subscription } from '../domain/billing';
+import { CheckoutActions, paymentFailure } from './checkout-actions';
 
 @Component({
   selector: 'rumi-billing-page',
@@ -81,7 +82,7 @@ import { PlanCode, Subscription } from '../domain/billing';
                     [disabled]="task.running()"
                     (click)="checkout(subscription.id)"
                   >
-                    {{ checkoutTitle | translate }}
+                    {{ checkoutActions.title | translate }}
                   </button>
                 </div>
               }
@@ -106,7 +107,15 @@ import { PlanCode, Subscription } from '../domain/billing';
                   <rumi-lima-time [value]="item.paidAt" />
                   <details>
                     <summary>{{ 'billing.receipt' | translate }}</summary>
-                    <p>{{ 'billing.reference' | translate }} {{ item.id }}</p>
+                    <p>{{ 'billing.reference' | translate }} {{ item.providerPaymentId }}</p>
+                    @if (item.provider === 'MERCADOPAGO') {
+                      <p>
+                        Mercado Pago
+                        @if (item.paymentMethod) {
+                          · {{ item.paymentMethod }}
+                        }
+                      </p>
+                    }
                   </details>
                 </li>
               }
@@ -120,11 +129,8 @@ import { PlanCode, Subscription } from '../domain/billing';
 export class BillingPage {
   private readonly api = inject(BillingGateway);
   private readonly dialog = inject(MatDialog);
-  private readonly router = inject(Router);
+  protected readonly checkoutActions = inject(CheckoutActions);
   protected readonly language = inject(Languages);
-  protected readonly payment = inject(PaymentGateway);
-  protected readonly checkoutTitle =
-    this.payment.mode === 'demo' ? 'billing.demoCheckout' : 'billing.checkout';
   protected readonly id = routeBuildingId();
   protected readonly preferredPlan = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((params) => planFromParam(params.get('plan')))),
@@ -152,6 +158,23 @@ export class BillingPage {
   }
 
   protected choose(plan: PlanCode): void {
+    if (!this.checkoutActions.demo) {
+      this.checkoutActions.confirm('billing.choose').subscribe(() =>
+        this.task.run(
+          () =>
+            this.api.choose(this.id(), plan).pipe(
+              switchMap((subscription) => this.checkoutActions.prepare(this.id(), subscription.id)),
+              finalize(() => this.data.reload()),
+            ),
+          (url) => this.checkoutActions.open(url),
+          (error) =>
+            errorKey(error, 'subscription') === 'billing.existingSubscription'
+              ? 'billing.existingSubscription'
+              : paymentFailure(error),
+        ),
+      );
+      return;
+    }
     confirmDecision(this.dialog, {
       title: 'billing.choose',
       description: 'billing.confirmPlan',
@@ -165,31 +188,11 @@ export class BillingPage {
   }
 
   protected checkout(id: string): void {
-    confirmDecision(this.dialog, {
-      title: this.checkoutTitle,
-      description: this.payment.mode === 'demo' ? 'billing.confirmDemo' : 'billing.confirmCheckout',
-    }).subscribe(() =>
+    this.checkoutActions.confirm().subscribe(() =>
       this.task.run(
-        () => this.payment.checkout(id, this.id()),
-        ({ checkoutUrl }) => {
-          const url = new URL(checkoutUrl, window.location.origin);
-          if (
-            this.payment.mode === 'external' &&
-            url.protocol === 'https:' &&
-            !url.username &&
-            !url.password
-          ) {
-            window.location.assign(url.href);
-            return;
-          }
-          if (
-            this.payment.mode === 'demo' &&
-            url.origin === window.location.origin &&
-            url.pathname === '/building/' + encodeURIComponent(this.id()) + '/billing/result'
-          ) {
-            void this.router.navigateByUrl(url.pathname + url.search);
-          }
-        },
+        () => this.checkoutActions.prepare(this.id(), id),
+        (url) => this.checkoutActions.open(url),
+        paymentFailure,
       ),
     );
   }

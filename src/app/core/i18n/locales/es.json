@@ -277,14 +277,12 @@
     "expires": "Vence",
     "demoCheckout": "Simular pago",
     "confirmDemo": "El pago de demostración actualizará únicamente los datos del modo demo.",
-    "paymentPending": "El checkout externo está pendiente de conexión.",
     "noSubscription": "No hay una suscripción vinculada en esta sesión.",
     "history": "Historial de pagos",
     "noPayments": "No hay pagos disponibles.",
     "receipt": "Ver comprobante",
     "reference": "Referencia",
     "result": "Regreso del checkout",
-    "resultDescription": "Consulta el historial y el estado de la suscripción para verificar el resultado.",
     "status": {
       "PENDING_PAYMENT": "Pago pendiente",
       "ACTIVE": "Activa",
@@ -294,15 +292,22 @@
       "REJECTED": "Rechazado"
     },
     "checkout": "Continuar al pago",
-    "confirmCheckout": "Abriremos el portal de pago de Mercado Pago.",
+    "confirmCheckout": "Al terminar el pago, pulsa 'Volver al sitio' para regresar a Rumi.",
     "selectedPlan": "Plan seleccionado",
     "refreshPlan": "Actualizar plan",
     "existingSubscription": "Ya existe una suscripción para este edificio. Si fue creada en otra sesión, su estado aún no se puede recuperar desde aquí.",
     "resultStatus": {
-      "approved": "El portal de pago informó una aprobación.",
-      "pending": "El portal de pago informó un pago pendiente.",
-      "failure": "El portal de pago informó que el pago falló."
-    }
+      "APPROVED": "Pago aprobado",
+      "PENDING": "Pago en proceso",
+      "REJECTED": "El pago fue rechazado"
+    },
+    "verifyAgain": "Verificar de nuevo",
+    "retryPayment": "Intentar de nuevo",
+    "anotherPayment": "Iniciar otro pago",
+    "subscriptionNotFound": "No encontramos la suscripción de este edificio.",
+    "paymentMismatch": "El pago no corresponde a esta suscripción o ya no es válido.",
+    "unknownPayment": "Mercado Pago no reconoce ese pago.",
+    "providerUnavailable": "No pudimos comunicarnos con la pasarela. Inténtalo de nuevo."
   },
   "seismic": {
     "title": "Sismos recientes",

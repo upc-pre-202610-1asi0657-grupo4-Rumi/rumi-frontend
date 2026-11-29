@@ -277,14 +277,12 @@
     "expires": "Expires",
     "demoCheckout": "Simulate payment",
     "confirmDemo": "The demo payment will update demo data only.",
-    "paymentPending": "The external checkout integration is pending.",
     "noSubscription": "No subscription is linked in this session.",
     "history": "Payment history",
     "noPayments": "There are no payments to display.",
     "receipt": "View receipt",
     "reference": "Reference",
     "result": "Checkout return",
-    "resultDescription": "Review the subscription status and payment history to verify the result.",
     "status": {
       "PENDING_PAYMENT": "Payment pending",
       "ACTIVE": "Active",
@@ -294,15 +292,22 @@
       "REJECTED": "Rejected"
     },
     "checkout": "Continue to payment",
-    "confirmCheckout": "We’ll open the Mercado Pago checkout.",
+    "confirmCheckout": "After paying, select 'Back to site' to return to Rumi.",
     "selectedPlan": "Selected plan",
     "refreshPlan": "Refresh plan",
     "existingSubscription": "A subscription already exists for this building. If it was created in another session, its status cannot be retrieved here yet.",
     "resultStatus": {
-      "approved": "The checkout reported an approval.",
-      "pending": "The checkout reported a pending payment.",
-      "failure": "The checkout reported a failed payment."
-    }
+      "APPROVED": "Payment approved",
+      "PENDING": "Payment in progress",
+      "REJECTED": "Payment was rejected"
+    },
+    "verifyAgain": "Verify again",
+    "retryPayment": "Try again",
+    "anotherPayment": "Start another payment",
+    "subscriptionNotFound": "We couldn’t find this building’s subscription.",
+    "paymentMismatch": "This payment does not belong to this subscription or is no longer valid.",
+    "unknownPayment": "Mercado Pago does not recognize this payment.",
+    "providerUnavailable": "The checkout provider is unavailable. Try again."
   },
   "seismic": {
     "title": "Recent earthquakes",

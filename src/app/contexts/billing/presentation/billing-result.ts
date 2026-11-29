@@ -1,42 +1,124 @@
-import { Component, inject } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SessionStore } from '../../../core/auth/session-store';
+import { map, of, switchMap } from 'rxjs';
+import { routeBuildingId } from '../../../core/http/building-route';
+import { gatewayError } from '../../../core/http/gateway';
+import { actionState, loadResource } from '../../../core/http/resource';
+import { DataState } from '../../../shared/presentation/data-state';
+import { LimaTime } from '../../../shared/presentation/lima-time';
+import { BillingGateway, PaymentGateway } from '../application/billing-gateway';
+import { paymentReference } from '../application/payment-reference';
+import { CheckoutActions, paymentFailure } from './checkout-actions';
 
 @Component({
   selector: 'rumi-billing-result',
-  imports: [MatButton, RouterLink, TranslatePipe],
+  imports: [DataState, LimaTime, MatButtonModule, RouterLink, TranslatePipe],
   template: `
-    <section class="surface-card stack">
-      <h1>{{ 'billing.result' | translate }}</h1>
-      @if (state) {
-        <p class="status-note" role="status">{{ 'billing.resultStatus.' + state | translate }}</p>
+    <section class="portal-page">
+      <header class="portal-heading">
+        <h1>{{ 'billing.result' | translate }}</h1>
+      </header>
+      <rumi-data-state [state]="data.state()" (retry)="data.reload()" />
+      @if (data.state(); as state) {
+        @if (state.status === 'ready') {
+          <section class="surface-card">
+            @if (state.data.status; as status) {
+              <p class="status-note" role="status">
+                {{ 'billing.resultStatus.' + status | translate }}
+              </p>
+            }
+            @if (state.data.subscription; as subscription) {
+              <h2>{{ 'billing.plan.' + subscription.plan.code | translate }}</h2>
+              <p>
+                <span class="badge">{{ 'billing.status.' + subscription.status | translate }}</span>
+              </p>
+              @if (subscription.expiresAt; as expires) {
+                <p>{{ 'billing.expires' | translate }} <rumi-lima-time [value]="expires" /></p>
+              }
+              <div class="row-actions">
+                @if (state.data.status === 'PENDING') {
+                  <button mat-flat-button type="button" (click)="data.reload()">
+                    {{ 'billing.verifyAgain' | translate }}
+                  </button>
+                } @else if (
+                  state.data.status === 'REJECTED' ||
+                  (!state.data.status &&
+                    (subscription.status === 'ACTIVE' || subscription.status === 'PENDING_PAYMENT'))
+                ) {
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="task.running()"
+                    (click)="startCheckout(subscription.id)"
+                  >
+                    {{
+                      (state.data.status === 'REJECTED'
+                        ? 'billing.retryPayment'
+                        : 'billing.anotherPayment'
+                      ) | translate
+                    }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <p>{{ 'billing.noSubscription' | translate }}</p>
+            }
+            @if (task.failure()) {
+              <p role="alert" class="inline-feedback">{{ task.failure() | translate }}</p>
+            }
+          </section>
+        }
       }
-      @if (reference) {
-        <p>{{ 'billing.reference' | translate }} {{ reference }}</p>
-      }
-      <p>{{ 'billing.resultDescription' | translate }}</p>
       <div class="row-actions">
-        <a mat-flat-button [routerLink]="back">{{ 'billing.refreshPlan' | translate }}</a>
+        <a mat-stroked-button [routerLink]="['/building', id(), 'billing']">{{
+          'billing.refreshPlan' | translate
+        }}</a>
       </div>
     </section>
   `,
 })
 export class BillingResult {
-  private readonly route = inject(ActivatedRoute).snapshot;
-  private readonly id =
-    this.route.paramMap.get('buildingId') ?? this.route.queryParamMap.get('buildingId');
-  private readonly requestedStatus = this.route.queryParamMap.get('status');
-  private readonly paymentId = this.route.queryParamMap.get('payment_id');
-  protected readonly state = ['approved', 'pending', 'failure'].find(
-    (value) => value === this.requestedStatus,
+  private readonly billing = inject(BillingGateway);
+  private readonly payment = inject(PaymentGateway);
+  private readonly checkout = inject(CheckoutActions);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly id = routeBuildingId();
+  protected readonly task = actionState();
+  private readonly references = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.getAll('payment_id'))),
+    {
+      initialValue: this.route.snapshot.queryParamMap.getAll('payment_id'),
+    },
   );
-  protected readonly reference = /^[a-zA-Z0-9_-]{1,100}$/.test(this.paymentId ?? '')
-    ? this.paymentId
-    : null;
-  protected readonly back =
-    this.id && inject(SessionStore).current()?.buildingIds.includes(this.id)
-      ? ['/building', this.id, 'billing']
-      : ['/building'];
+  private readonly query = computed(() => ({ id: this.id(), references: this.references() }));
+
+  protected readonly data = loadResource(
+    this.query,
+    ({ id, references }) => {
+      const paymentId = paymentReference(references);
+      return this.billing.current(id).pipe(
+        switchMap((subscription) => {
+          if (!paymentId) return of({ subscription, status: null });
+          if (!subscription) throw gatewayError(404);
+          return this.payment
+            .confirm(subscription.id, paymentId, id)
+            .pipe(map(({ status, subscription }) => ({ status, subscription })));
+        }),
+      );
+    },
+    paymentFailure,
+  );
+
+  protected startCheckout(subscriptionId: string): void {
+    this.checkout.confirm().subscribe(() =>
+      this.task.run(
+        () => this.checkout.prepare(this.id(), subscriptionId),
+        (url) => this.checkout.open(url),
+        paymentFailure,
+      ),
+    );
+  }
 }

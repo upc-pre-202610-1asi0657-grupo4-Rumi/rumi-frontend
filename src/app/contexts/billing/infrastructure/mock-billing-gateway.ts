@@ -116,14 +116,12 @@ export class MockBillingGateway extends BillingGateway {
   }
 
   private history(): Payment[] {
-    return this.records
-      .read('payments', [samplePayment])
-      .map((payment) => ({
-        ...payment,
-        provider: payment.provider ?? 'FAKE',
-        providerPaymentId: payment.providerPaymentId ?? payment.id,
-        paymentMethod: payment.paymentMethod ?? null,
-      }));
+    return this.records.read('payments', [samplePayment]).map((payment) => ({
+      ...payment,
+      provider: payment.provider ?? 'FAKE',
+      providerPaymentId: payment.providerPaymentId ?? payment.id,
+      paymentMethod: payment.paymentMethod ?? null,
+    }));
   }
 }
 
