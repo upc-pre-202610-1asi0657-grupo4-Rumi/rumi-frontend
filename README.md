@@ -19,21 +19,42 @@ The demo also supports a simulated checkout, checklist submission, plan editing,
 
 ## Run against the gateway
 
+Start the backend from its deployment directory with the documented local environment.
+
 ```sh
-npm run start:api
+cd rumi-backend/deploy
+docker compose up -d
 ```
 
-The Angular proxy sends `/api/v1` to `http://localhost:8080`. In production, serve the SPA and route `/api/v1` to the gateway on the same origin. Configure the host to fall back to `index.html` for client-side routes. The development configuration selects the mock providers. The production configuration bundles only the HTTP and pending adapters.
+Then start the Angular frontend on port 4200 from the frontend repository.
 
-| Integration                 | Current behavior                                                                                                                                                                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| IAM, building, notification | Sign-in, registration, token refresh, building and sensor operations, invitations, alert status and thresholds use the documented routes.                                                                                                                 |
-| Seismic and monitoring      | The seismic adapter reads the published catalog. Code, depth and sync time appear only when provided. Natural frequency and drift remain demo data until the monitoring contract exposes them.                                                            |
-| Billing                     | Plans and payments for a known subscription use the billing API. The frontend retains the created subscription ID in the current tab because the API lacks lookup by building. Checkout Pro requires a gateway endpoint for Mercado Pago preferences.     |
-| Safety and maintenance      | The API provides plan reading, checklist templates and submissions, and inspection and damage report operations. Plan editing and checklist results are available in the demo. Sending a damage report with a photo requires a presigned upload endpoint. |
-| Platform and push           | Platform operations and audited support use a separate demo adapter until the backend provides the role and endpoints. Browser permission is available. Push delivery requires FCM and a token registration endpoint.                                     |
+```sh
+npm ci
+npm start -- --configuration gateway
+```
 
-The contracts are in the `docs/openapi.json` files of the microservice repositories on `develop`.
+`npm run start:api` is equivalent. Plain `npm start` continues to use the demo configuration. The frontend reaches the application services through `/api/v1`, proxied to `http://localhost:8080`. In production, serve the SPA with an `index.html` fallback and route `/api/v1` to the gateway on the same origin. The production bundles exclude the demo adapters and accounts.
+
+For local recovery mail, use Mailpit at http://127.0.0.1:8025. The backend reset URL is `http://localhost:4200/reset-password` with the token in the fragment. Set `PASSWORD_RESET_BASE_URL`, `INVITATION_BASE_URL` and `ALERT_APP_URL` to the frontend host for other environments. `/invitacion` is accepted as an alias for `/invitation`.
+
+### Screens and contracts
+
+All application endpoints below are relative to `/api/v1`.
+
+| Screen                          | Gateway routes used                                                                                                                                                                                                          | Demo functionality                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Sign-in, registration, recovery | `POST /authentication/sign-in`, `/authentication/sign-up`, `/authentication/resident-sign-up`, `/authentication/forgot-password`, `/authentication/reset-password` and `/users/me/token`                                     | Demo accounts for all roles                               |
+| Building and sensors            | `GET /buildings/{id}`, `POST /buildings`, `GET/POST /buildings/{id}/sensors`, `PATCH /sensors/{id}/status`, `GET /thresholds`, `PUT /thresholds/{sensorId}`                                                                  | Natural frequency and drift on the overview               |
+| Invitations                     | `GET/POST /invitations`, `POST /invitations/accept`, `POST /users/me/token`                                                                                                                                                  | Simulated memberships and invitation history              |
+| Alerts and alert links          | `GET /alerts`, `GET /alerts/{id}`, `PATCH /alerts/{id}/acknowledge`, `PATCH /alerts/{id}/resolve`                                                                                                                            | Sample alerts                                             |
+| Earthquakes                     | `GET /seismic-events/recent?limit=20`. The adapter also implements `GET /seismic-events/latest`.                                                                                                                             | Sample catalog                                            |
+| Evacuation and checklist        | `GET /evacuation-plans`, `GET /checklists/templates/current`, `POST /checklists/responses`                                                                                                                                   | Plan editing and checklist results                        |
+| Inspections and damage          | `GET/POST /inspections`, `PATCH /inspections/{id}/start`, `PATCH /inspections/{id}/complete`, `GET /damage-reports/board`, `PATCH /damage-reports/{id}/review`. `POST /damage-reports` requires an uploaded photo reference. | Upload and submission of a photo from the resident screen |
+| Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`                                                                                                             | Checkout and payment simulation                           |
+| Notification preferences        | `POST /device-tokens` after the user grants permission and FCM creates a Web token                                                                                                                                           | Browser permission prompt                                 |
+| Platform                        | Pending contract                                                                                                                                                                                                             | Operations, auditing and time-limited support             |
+
+The source of truth is each service’s `docs/openapi.json` on its `develop` branch. The provisional contracts and affected screens are listed in [backend-gaps.md](docs/backend-gaps.md).
 
 ## Architecture
 
@@ -46,14 +67,14 @@ The contracts are in the `docs/openapi.json` files of the microservice repositor
 
 ## Routes
 
-| Access                 | Routes                                                                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Public                 | `/`, `/login`, `/register`, `/register/resident`, `/forgot-password`, `/reset-password`, `/invitation`, `/offline`, `/403`, `/404`                                                                                 |
-| Building administrator | `/building`, `/building/new`, `/building/billing/result`. Under `/building/:buildingId`, the overview plus `alerts`, `invitations`, `billing`, `settings`, `evacuation`, `checklist`, `seismic` and `maintenance`. |
-| Resident               | `/resident`, `/resident/profile`. Under `/resident/:buildingId`, the overview plus `profile`, `alerts`, `checklist`, `evacuation`, `report` and `seismic`.                                                         |
-| Platform administrator | `/platform`, `/platform/buildings`, `/platform/users`, `/platform/subscriptions`, `/platform/audit` and `/platform/support`.                                                                                       |
+| Access                 | Routes                                                                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public                 | `/`, `/login`, `/register`, `/register/resident`, `/forgot-password`, `/reset-password`, `/invitation`, `/invitacion`, `/alerts/:alertId`, `/offline`, `/403`, `/404`                                                                                                  |
+| Building administrator | `/building`, `/building/new`, `/building/profile`, `/building/:buildingId/billing/result`. Under `/building/:buildingId`, the overview plus `alerts`, `alerts/:alertId`, `invitations`, `billing`, `settings`, `evacuation`, `checklist`, `seismic` and `maintenance`. |
+| Resident               | `/resident`, `/resident/profile`. Under `/resident/:buildingId`, the overview plus `profile`, `alerts`, `alerts/:alertId`, `checklist`, `evacuation`, `report` and `seismic`.                                                                                          |
+| Platform administrator | `/platform`, `/platform/buildings`, `/platform/users`, `/platform/subscriptions`, `/platform/audit` and `/platform/support`.                                                                                                                                           |
 
-The root redirects according to the session. Building and resident roots open the first assigned building or show an onboarding state. An unassigned building ID leads to 403.
+The root redirects according to the session. Building and resident roots open the first assigned building or show an onboarding state. An unassigned building ID leads to 403. The landing can pass `?plan=MONTHLY` or `?plan=ANNUAL` to `/login` or `/register`. The selected plan follows the administrator through building registration and is highlighted in billing.
 
 ## Localization
 
