@@ -57,7 +57,7 @@
               }
             ],
             "styles": ["src/styles.scss"],
-            "allowedCommonJsDependencies": ["qrcode", "leaflet"]
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs", "leaflet"]
           },
           "configurations": {
             "production": {
