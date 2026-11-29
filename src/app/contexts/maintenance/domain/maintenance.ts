@@ -18,7 +18,8 @@ export interface DamageInput {
   photoUrl: string;
   photoTakenAt: string;
 }
-export interface DamageReport extends DamageInput {
+export interface DamageReport extends Omit<DamageInput, 'photoTakenAt'> {
+  photoTakenAt: string | null;
   id: string;
   severity: ReportSeverity | null;
   status: ReportStatus;
