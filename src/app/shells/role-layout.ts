@@ -6,13 +6,21 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { AuthFacade } from '../contexts/iam/application/auth-facade';
 import { Role, roleHome } from '../contexts/iam/domain/auth';
 import { DemoAccess } from '../core/auth/demo-access';
 import { LanguageSwitch } from '../shared/presentation/language-switch';
+import { roleNavigation } from './role-navigation';
 import { roleLabels } from './role-labels';
 
 @Component({
@@ -21,6 +29,7 @@ import { roleLabels } from './role-labels';
     LanguageSwitch,
     RouterLink,
     RouterOutlet,
+    RouterLinkActive,
     TranslatePipe,
     MatButtonModule,
     MatFormFieldModule,
@@ -58,6 +67,8 @@ export class RoleLayout {
     ),
     { initialValue: null },
   );
+
+  protected readonly navigation = computed(() => roleNavigation(this.role, this.selected()));
 
   protected toggleMenu(): void {
     if (this.mobile()) this.drawerOpen.update((visible) => !visible);

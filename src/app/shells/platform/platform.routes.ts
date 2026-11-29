@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
-import { RoleHome } from '../role-home';
 import { RoleLayout } from '../role-layout';
+
+const sectionPage = () =>
+  import('../../contexts/platform-administration/presentation/platform-page').then(
+    (m) => m.PlatformPage,
+  );
 
 export const platformRoutes: Routes = [
   {
@@ -8,6 +12,14 @@ export const platformRoutes: Routes = [
     component: RoleLayout,
     data: { role: 'PLATFORM_ADMIN' },
     title: 'roles.platform.title',
-    children: [{ path: '', pathMatch: 'full', component: RoleHome }],
+    children: [
+      { path: '', pathMatch: 'full', data: { section: 'overview' }, loadComponent: sectionPage },
+      ...['buildings', 'users', 'subscriptions', 'audit', 'support'].map((section) => ({
+        path: section,
+        title: 'platform.' + section,
+        data: { section },
+        loadComponent: sectionPage,
+      })),
+    ],
   },
 ];
