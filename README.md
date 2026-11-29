@@ -15,7 +15,7 @@ Open http://localhost:4200. Expand **Demo access** on the sign-in screen, choose
 
 To test onboarding, sign in as the building administrator and create a link in **Residents and invitations**. Copy it, sign out, then open the link in the same browser profile and on the same origin. Register a new resident or use **Resident without a building**, sign in and accept the invitation. Rumi removes the fragment from the address bar and refreshes the resident's session claims before opening the building portal. Demo building assignments and operational records are saved in browser storage so the link can be used in another tab. Newly registered mock credentials are held in memory for the current app instance.
 
-The demo also supports a simulated checkout, checklist submission, plan editing, damage reporting and a time-limited read-only support session with an audit log.
+The demo also supports simulated checkout, scheduled subscription changes and cancellations, checklist submission, evacuation plan editing, damage reporting and a time-limited read-only support session with an audit log.
 
 ## Run against the gateway
 
@@ -64,6 +64,8 @@ Set `PAYMENTS_PROVIDER=mercadopago` and `MERCADOPAGO_CHECKOUT_URL=sandbox` in th
 2. Review the return instructions in Rumi and continue to the hosted Mercado Pago checkout. Use the sandbox buyer flow and the APRO scenario from the [Mercado Pago test purchase guide](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases).
 3. On localhost, select **Volver al sitio** in Mercado Pago. Use the same tab so Rumi can recover the subscription ID. Rumi sends only `payment_id` to the confirmation endpoint and displays the returned subscription status, plan and expiry.
 4. With a pending payment, select **Verificar de nuevo**. A rejected payment offers another checkout. Opening the return route without a payment ID shows the current subscription and offers another checkout when available.
+
+For an active subscription, **Renew with Mercado Pago** opens checkout for the current plan. Choose a different plan after the paid period ends. The demo also lets you schedule a plan change or cancellation. The confirmation and subscription summary show the date through which the current plan stays active.
 
 ### Verify FCM delivery after the backend credentials are fixed
 
