@@ -17,6 +17,7 @@ export interface Session {
   role: Role;
   token: string;
   expiresAt: string;
+  authenticatedAt?: number;
   buildingIds: readonly string[];
 }
 

@@ -10,7 +10,7 @@
   } @else if (recoverySent()) {
     <p class="form-message" role="status">{{ 'auth.recoverySent' | translate }}</p>
     @if (demoResetToken(); as token) {
-      <a mat-stroked-button routerLink="/reset-password" [queryParams]="{ token }">
+      <a mat-stroked-button routerLink="/reset-password" [fragment]="'token=' + token">
         {{ 'demo.resetLink' | translate }}
       </a>
     }
@@ -20,7 +20,10 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'auth.fullName' | translate }}</mat-label>
           <input matInput formControlName="fullName" autocomplete="name" />
-          <mat-error>{{ 'validation.name' | translate }}</mat-error>
+          <mat-error>{{
+            (form.controls.fullName.hasError('server') ? 'validation.server' : 'validation.name')
+              | translate
+          }}</mat-error>
         </mat-form-field>
       }
 
@@ -34,7 +37,10 @@
             autocomplete="email"
             inputmode="email"
           />
-          <mat-error>{{ 'validation.email' | translate }}</mat-error>
+          <mat-error>{{
+            (form.controls.email.hasError('server') ? 'validation.server' : 'validation.email')
+              | translate
+          }}</mat-error>
         </mat-form-field>
       }
 
@@ -58,7 +64,12 @@
             {{ (passwordVisible() ? 'auth.hidePassword' : 'auth.showPassword') | translate }}
           </button>
           <mat-error>{{
-            (mode === 'login' ? 'validation.passwordRequired' : 'validation.password') | translate
+            (form.controls.password.hasError('server')
+              ? 'validation.server'
+              : mode === 'login'
+                ? 'validation.passwordRequired'
+                : 'validation.password'
+            ) | translate
           }}</mat-error>
         </mat-form-field>
       }
@@ -72,12 +83,19 @@
             formControlName="confirmation"
             autocomplete="new-password"
           />
-          <mat-error>{{ 'validation.confirmation' | translate }}</mat-error>
+          <mat-error>{{
+            (form.controls.confirmation.hasError('server')
+              ? 'validation.server'
+              : 'validation.confirmation'
+            ) | translate
+          }}</mat-error>
         </mat-form-field>
       }
 
       @if (error()) {
-        <p class="form-message form-message-error" role="alert">{{ error() | translate }}</p>
+        <p class="form-message form-message-error" role="alert">
+          {{ error() | translate: errorParams() }}
+        </p>
       }
 
       @if (mode === 'login') {

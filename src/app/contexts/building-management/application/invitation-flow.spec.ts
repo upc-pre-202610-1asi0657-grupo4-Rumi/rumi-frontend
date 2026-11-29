@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { InvitationFlow, invitationError, tokenFromFragment } from './invitation-flow';
+import { tokenFromFragment } from '../../../core/auth/token-fragment';
+import { InvitationFlow, invitationError } from './invitation-flow';
 
 describe('building invitation flow', () => {
   it('reads a URL-encoded token from a fragment', () => {
