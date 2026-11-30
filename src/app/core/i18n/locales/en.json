@@ -29,7 +29,8 @@
     "continue": "Continue",
     "chooseBuilding": "Select a building",
     "expandSidebar": "Expand sidebar",
-    "collapseSidebar": "Collapse sidebar"
+    "collapseSidebar": "Collapse sidebar",
+    "comingSoon": "Coming soon"
   },
   "auth": {
     "login": {
@@ -262,7 +263,12 @@
     "criticalValue": "Critical threshold",
     "thresholdRule": "The critical value must be higher than the warning value.",
     "confirmSensor": "The sensor status will be updated.",
-    "syncing": "Linking the building to your account."
+    "syncing": "Linking the building to your account.",
+    "registerAnother": "Register another building",
+    "sensorUsage": "{{ count }} of {{ limit }} sensors in your plan",
+    "sensorLimitNear": "You are approaching your plan’s sensor limit.",
+    "sensorLimitReached": "You have reached your plan’s sensor limit.",
+    "sensorCount": "Registered sensors: {{ count }}"
   },
   "billing": {
     "title": "Subscription",
@@ -682,5 +688,14 @@
       "unknown": "Audit event"
     },
     "demoBuildingMetrics": "Demo building and subscription metrics"
+  },
+  "residents": {
+    "title": "Building residents",
+    "joined": "Joined",
+    "remove": "Remove resident",
+    "confirmRemoval": "Remove {{ name }} from the building? Enter a reason to confirm.",
+    "empty": "This building has no residents yet.",
+    "removed": "The resident was removed in demo mode.",
+    "unavailable": "The resident directory will be available soon."
   }
 }

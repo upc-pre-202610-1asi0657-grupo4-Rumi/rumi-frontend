@@ -46,3 +46,10 @@ export interface Membership {
   occupancy: Occupancy;
   joinedAt: string;
 }
+
+export interface BuildingResident {
+  userId: string;
+  fullName: string;
+  occupancy: Occupancy;
+  joinedAt: string;
+}

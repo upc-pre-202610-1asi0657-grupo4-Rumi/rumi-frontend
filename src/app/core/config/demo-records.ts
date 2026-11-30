@@ -28,11 +28,23 @@ export class DemoRecords {
     }
   }
 
-  membership(userId: string): string[] {
-    return this.read<string[]>('membership.' + userId, []);
+  membership(userId: string, initial: readonly string[] = []): string[] {
+    const added = this.read<string[]>('membership.' + userId, []);
+    const removed = this.read<string[]>('removedMembership.' + userId, []);
+    return [...new Set([...initial, ...added])].filter((id) => !removed.includes(id));
   }
 
   assign(userId: string, buildingId: string): void {
+    const key = 'removedMembership.' + userId;
+    this.write(
+      key,
+      this.read<string[]>(key, []).filter((id) => id !== buildingId),
+    );
     this.write('membership.' + userId, [...new Set([...this.membership(userId), buildingId])]);
+  }
+
+  removeMembership(userId: string, buildingId: string): void {
+    const key = 'removedMembership.' + userId;
+    this.write(key, [...new Set([...this.read<string[]>(key, []), buildingId])]);
   }
 }

@@ -6,6 +6,7 @@ import { BuildingGateway } from '../application/building-gateway';
 import {
   Building,
   BuildingInput,
+  BuildingResident,
   CreatedInvitation,
   Invitation,
   Membership,
@@ -52,6 +53,13 @@ export class HttpBuildingGateway extends BuildingGateway {
         status,
       })
       .pipe(map(assembleSensor));
+  }
+
+  override residents(id: string) {
+    return this.http.get<BuildingResident[]>(
+      endpoint('/buildings/') + encodeURIComponent(id) + '/residents',
+      { context: new HttpContext().set(inlineHttpErrors, true) },
+    );
   }
 
   override invitations(id: string) {

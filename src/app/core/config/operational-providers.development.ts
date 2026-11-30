@@ -16,7 +16,10 @@ import {
   MockBillingGateway,
   MockPaymentGateway,
 } from '../../contexts/billing/infrastructure/mock-billing-gateway';
-import { BuildingGateway } from '../../contexts/building-management/application/building-gateway';
+import {
+  BuildingGateway,
+  BuildingResidentRemoval,
+} from '../../contexts/building-management/application/building-gateway';
 import { HttpBuildingGateway } from '../../contexts/building-management/infrastructure/http-building-gateway';
 import { MockBuildingGateway } from '../../contexts/building-management/infrastructure/mock-building-gateway';
 import {
@@ -53,7 +56,10 @@ export const operationalProviders: Provider[] = [
     useExisting: environment.useMocks ? MockAlertPhoneGateway : HttpAlertPhoneGateway,
   },
   ...(environment.useMocks
-    ? [{ provide: SubscriptionChanges, useExisting: MockBillingGateway }]
+    ? [
+        { provide: SubscriptionChanges, useExisting: MockBillingGateway },
+        { provide: BuildingResidentRemoval, useExisting: MockBuildingGateway },
+      ]
     : []),
   {
     provide: PushNotifications,

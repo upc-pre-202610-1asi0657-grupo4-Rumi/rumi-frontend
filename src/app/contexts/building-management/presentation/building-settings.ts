@@ -1,11 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { errorKey } from '../../../core/http/error-copy';
@@ -14,6 +13,7 @@ import { routeBuildingId } from '../../../core/http/building-route';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { DataState } from '../../../shared/presentation/data-state';
 import { confirmDecision } from '../../../shared/presentation/decision-dialog';
+import { BillingGateway } from '../../billing/application/billing-gateway';
 import { AlertGateway } from '../../notification/application/alert-gateway';
 import { Threshold } from '../../notification/domain/alert';
 import { BuildingGateway } from '../application/building-gateway';
@@ -28,16 +28,12 @@ import { Sensor } from '../domain/building';
     MatInputModule,
     MatSelectModule,
     ReactiveFormsModule,
-    RouterLink,
     TranslatePipe,
   ],
   template: `
     <section class="portal-page">
       <header class="portal-heading">
         <h1>{{ 'buildings.settingsTitle' | translate }}</h1>
-        <div class="row-actions">
-          <a mat-stroked-button routerLink="/building/new">{{ 'buildings.new' | translate }}</a>
-        </div>
       </header>
       <rumi-data-state [state]="data.state()" (retry)="data.reload()" />
       @if (data.state(); as result) {
@@ -51,6 +47,21 @@ import { Sensor } from '../domain/building';
           <div class="dashboard-split">
             <article class="surface-card">
               <h2>{{ 'buildings.sensors' | translate }}</h2>
+              @let count = result.data.sensors.length;
+              @if (sensorLimit(); as limit) {
+                <p>{{ 'buildings.sensorUsage' | translate: { count, limit } }}</p>
+                @if (count >= limit) {
+                  <p class="status-note" role="status">
+                    {{ 'buildings.sensorLimitReached' | translate }}
+                  </p>
+                } @else if (count >= limit * 0.8) {
+                  <p class="status-note" role="status">
+                    {{ 'buildings.sensorLimitNear' | translate }}
+                  </p>
+                }
+              } @else {
+                <p class="muted">{{ 'buildings.sensorCount' | translate: { count } }}</p>
+              }
               @if (!result.data.sensors.length) {
                 <p>{{ 'buildings.noSensors' | translate }}</p>
               }
@@ -174,11 +185,17 @@ import { Sensor } from '../domain/building';
 })
 export class BuildingSettings {
   private readonly buildings = inject(BuildingGateway);
+  private readonly billing = inject(BillingGateway);
   private readonly alerts = inject(AlertGateway);
   private readonly forms = inject(FormBuilder).nonNullable;
   private readonly dialog = inject(MatDialog);
   protected readonly id = routeBuildingId();
   protected readonly task = actionState();
+  private readonly subscription = loadResource(this.id, (id) => this.billing.current(id));
+  protected readonly sensorLimit = computed(() => {
+    const state = this.subscription.state();
+    return state.status === 'ready' ? state.data?.plan.sensorLimit : undefined;
+  });
   protected readonly data = loadResource(this.id, (id) =>
     forkJoin({
       building: this.buildings.details(id),

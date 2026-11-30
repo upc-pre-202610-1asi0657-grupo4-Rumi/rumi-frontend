@@ -47,6 +47,8 @@ export class RoleLayout {
   private readonly breakpoints = inject(BreakpointObserver);
 
   protected readonly role = this.route.snapshot.data['role'] as Role;
+  protected readonly registerBuildingOption = 'register-building';
+  protected readonly administrator = this.role === 'ADMINISTRATOR';
   protected readonly platform = isPlatformRole(this.role);
   protected readonly home = roleHome[this.role];
   protected readonly session = this.auth.session;
@@ -82,6 +84,10 @@ export class RoleLayout {
   }
 
   protected chooseBuilding(id: string): void {
+    if (this.administrator && id === this.registerBuildingOption) {
+      void this.router.navigate(['/building', 'new']);
+      return;
+    }
     if (this.buildingIds().includes(id)) void this.router.navigate([this.home, id]);
   }
 

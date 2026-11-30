@@ -4,10 +4,11 @@ import { defer, delay, of } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
 import { DemoRecords } from '../../../core/config/demo-records';
 import { gatewayError } from '../../../core/http/gateway';
-import { BuildingGateway } from '../application/building-gateway';
+import { BuildingGateway, BuildingResidentRemoval } from '../application/building-gateway';
 import {
   Building,
   BuildingInput,
+  BuildingResident,
   Invitation,
   Occupancy,
   Sensor,
@@ -38,6 +39,27 @@ const buildings: Building[] = [
   },
 ];
 
+interface ResidentRecord extends BuildingResident {
+  buildingId: string;
+}
+
+const residentSeeds: ResidentRecord[] = [
+  {
+    buildingId: buildings[0].id,
+    userId: 'demo-resident',
+    fullName: 'Lucía Mendoza',
+    occupancy: 'OWNER',
+    joinedAt: '2026-11-02T14:00:00Z',
+  },
+  {
+    buildingId: buildings[0].id,
+    userId: 'demo-tenant',
+    fullName: 'Diego Ramos',
+    occupancy: 'TENANT',
+    joinedAt: '2026-11-16T21:30:00Z',
+  },
+];
+
 interface StoredInvitation {
   invitation: Invitation;
   digest: string;
@@ -50,7 +72,7 @@ async function digest(value: string): Promise<string> {
 }
 
 @Injectable({ providedIn: 'root' })
-export class MockBuildingGateway extends BuildingGateway {
+export class MockBuildingGateway extends BuildingGateway implements BuildingResidentRemoval {
   private readonly records = inject(DemoRecords);
   private readonly sessions = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
@@ -122,6 +144,32 @@ export class MockBuildingGateway extends BuildingGateway {
     });
   }
 
+  override residents(id: string) {
+    return defer(() => {
+      this.requireAdministrator(id);
+      return of(this.residentRecords().filter((resident) => resident.buildingId === id));
+    }).pipe(delay(140));
+  }
+
+  removeResident(buildingId: string, userId: string, reason: string) {
+    return defer(() => {
+      this.requireAdministrator(buildingId);
+      const residents = this.residentRecords();
+      const removed = residents.find(
+        (resident) => resident.buildingId === buildingId && resident.userId === userId,
+      );
+      if (!removed) throw gatewayError(404);
+      if (!reason.trim()) throw gatewayError(400);
+
+      this.records.write(
+        'building-residents',
+        residents.filter((resident) => resident !== removed),
+      );
+      this.records.removeMembership(userId, buildingId);
+      return of(undefined);
+    });
+  }
+
   override invitations(id: string) {
     return defer(() =>
       of(
@@ -186,8 +234,29 @@ export class MockBuildingGateway extends BuildingGateway {
         ),
       );
       this.records.assign(user.userId, invitation.buildingId);
+      this.records.write('building-residents', [
+        ...this.residentRecords(),
+        {
+          userId: user.userId,
+          fullName: this.records.read('resident-name.' + user.userId, user.email),
+          buildingId: invitation.buildingId,
+          occupancy: invitation.occupancy,
+          joinedAt,
+        },
+      ]);
       return { buildingId: invitation.buildingId, occupancy: invitation.occupancy, joinedAt };
     });
+  }
+
+  private requireAdministrator(buildingId: string): void {
+    const account = this.sessions.current();
+    if (account?.role !== 'ADMINISTRATOR' || !account.buildingIds.includes(buildingId)) {
+      throw gatewayError(403);
+    }
+  }
+
+  private residentRecords(): ResidentRecord[] {
+    return this.records.read('building-residents', residentSeeds);
   }
 
   private invitationRecords(): StoredInvitation[] {

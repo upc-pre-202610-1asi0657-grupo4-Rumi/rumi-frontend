@@ -46,8 +46,10 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
     const email = registration.email.toLowerCase().trim();
     if (this.accounts.has(email)) return failure(409);
 
+    const id = crypto.randomUUID();
+    if (role === 'RESIDENT') this.records.write('resident-name.' + id, registration.fullName);
     this.accounts.set(email, {
-      id: crypto.randomUUID(),
+      id,
       email,
       role,
       buildingIds: [],
@@ -93,7 +95,7 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
       userId: account.id,
       email: account.email,
       role: account.role,
-      buildingIds: [...new Set([...account.buildingIds, ...this.records.membership(account.id)])],
+      buildingIds: this.records.membership(account.id, account.buildingIds),
       expiresAt,
       authenticatedAt: Date.now(),
       token: 'mock-' + crypto.randomUUID(),

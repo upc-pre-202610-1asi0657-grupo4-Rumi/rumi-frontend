@@ -83,7 +83,7 @@
           </svg>
         </button>
       }
-      @if (buildingIds().length > 1) {
+      @if (buildingIds().length > (administrator ? 0 : 1)) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="building-select">
           <mat-label>{{ 'common.building' | translate }}</mat-label>
           <mat-select
@@ -95,6 +95,11 @@
               <mat-option [value]="id">{{
                 nameFor(id) ?? ('common.buildingOption' | translate: { number: i + 1 })
               }}</mat-option>
+            }
+            @if (administrator) {
+              <mat-option [value]="registerBuildingOption">
+                {{ 'buildings.registerAnother' | translate }}
+              </mat-option>
             }
           </mat-select>
         </mat-form-field>

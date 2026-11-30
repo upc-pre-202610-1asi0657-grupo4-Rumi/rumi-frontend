@@ -11,6 +11,7 @@ import { DataState } from '../../../shared/presentation/data-state';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { Notifications } from '../../../shared/presentation/notifications';
 import { BuildingGateway } from '../application/building-gateway';
+import { BuildingResidents } from './building-residents';
 import { Occupancy } from '../domain/building';
 
 interface ShareableInvitation {
@@ -21,6 +22,7 @@ interface ShareableInvitation {
 @Component({
   selector: 'rumi-invitations-page',
   imports: [
+    BuildingResidents,
     DataState,
     LimaTime,
     MatButtonModule,
@@ -35,6 +37,7 @@ interface ShareableInvitation {
         <h1>{{ 'invites.title' | translate }}</h1>
         <p>{{ 'invites.description' | translate }}</p>
       </header>
+      <rumi-building-residents [buildingId]="id()" />
       <form class="surface-card portal-form" (submit)="$event.preventDefault(); create()">
         <h2>{{ 'invites.new' | translate }}</h2>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">

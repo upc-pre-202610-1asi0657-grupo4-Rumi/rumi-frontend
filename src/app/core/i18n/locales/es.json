@@ -29,7 +29,8 @@
     "continue": "Continuar",
     "chooseBuilding": "Seleccionar edificio",
     "expandSidebar": "Expandir barra lateral",
-    "collapseSidebar": "Contraer barra lateral"
+    "collapseSidebar": "Contraer barra lateral",
+    "comingSoon": "Disponible próximamente"
   },
   "auth": {
     "login": {
@@ -262,7 +263,12 @@
     "criticalValue": "Umbral crítico",
     "thresholdRule": "El valor crítico debe ser mayor que el valor de advertencia.",
     "confirmSensor": "Se actualizará el estado del sensor.",
-    "syncing": "Estamos vinculando el edificio a tu cuenta."
+    "syncing": "Estamos vinculando el edificio a tu cuenta.",
+    "registerAnother": "Registrar otro edificio",
+    "sensorUsage": "{{ count }} de {{ limit }} sensores del plan",
+    "sensorLimitNear": "Ya estás cerca del límite de sensores de tu plan.",
+    "sensorLimitReached": "Llegaste al límite de sensores de tu plan.",
+    "sensorCount": "Sensores registrados: {{ count }}"
   },
   "billing": {
     "title": "Suscripción",
@@ -682,5 +688,14 @@
       "unknown": "Evento de auditoría"
     },
     "demoBuildingMetrics": "Edificios y suscripciones de demostración"
+  },
+  "residents": {
+    "title": "Residentes del edificio",
+    "joined": "Fecha de ingreso",
+    "remove": "Retirar residente",
+    "confirmRemoval": "¿Retirar a {{ name }} del edificio? Indica el motivo para confirmar.",
+    "empty": "Este edificio todavía no tiene residentes.",
+    "removed": "Se retiró al residente en la demostración.",
+    "unavailable": "El listado de residentes estará disponible próximamente."
   }
 }
