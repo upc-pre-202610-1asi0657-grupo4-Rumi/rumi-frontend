@@ -1,0 +1,402 @@
+[
+  {
+    "id": "2026-838",
+    "igpCode": "2026-838",
+    "reportNumber": 838,
+    "occurredAt": "2026-11-28T17:45:44.000Z",
+    "magnitude": {
+      "value": 4.5,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -7.28,
+      "longitude": -81.01,
+      "description": "128 km al O de Pimentel, Chiclayo - Lambayeque"
+    },
+    "depthKm": 24,
+    "depthClass": "Superficial",
+    "intensity": "III Pimentel",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-837",
+    "igpCode": "2026-837",
+    "reportNumber": 837,
+    "occurredAt": "2026-11-28T13:11:25.000Z",
+    "magnitude": {
+      "value": 3.9,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -14.41,
+      "longitude": -76.22,
+      "description": "65 km al SO de Ica, Ica - Ica"
+    },
+    "depthKm": 37,
+    "depthClass": "Superficial",
+    "intensity": "II-III Ica",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-836",
+    "igpCode": "2026-836",
+    "reportNumber": 836,
+    "occurredAt": "2026-11-28T02:55:34.000Z",
+    "magnitude": {
+      "value": 4.4,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -18.95,
+      "longitude": -70.52,
+      "description": "108 km al S de Tacna, Tacna - Tacna"
+    },
+    "depthKm": 68,
+    "depthClass": "Intermedio",
+    "intensity": "II-III Tacna",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-835",
+    "igpCode": "2026-835",
+    "reportNumber": 835,
+    "occurredAt": "2026-11-26T03:16:21.000Z",
+    "magnitude": {
+      "value": 3.4,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -12.23,
+      "longitude": -75.35,
+      "description": "20 km al S de Chupaca, Chupaca - Junín"
+    },
+    "depthKm": 10,
+    "depthClass": "Superficial",
+    "intensity": "II-III Chupaca",
+    "region": "JUNÍN",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-834",
+    "igpCode": "2026-834",
+    "reportNumber": 834,
+    "occurredAt": "2026-11-26T01:29:32.000Z",
+    "magnitude": {
+      "value": 3.4,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -16.73,
+      "longitude": -71.12,
+      "description": "7 km al NE de La Capilla, General Sánchez Cerro - Moquegua"
+    },
+    "depthKm": 10,
+    "depthClass": "Superficial",
+    "intensity": "II-III La Capilla",
+    "region": "MOQUEGUA",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-833",
+    "igpCode": "2026-833",
+    "reportNumber": 833,
+    "occurredAt": "2026-11-25T14:22:44.000Z",
+    "magnitude": {
+      "value": 4.3,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -9.6,
+      "longitude": -74.91,
+      "description": "26 km al S de Puerto Inca, Puerto Inca - Huánuco"
+    },
+    "depthKm": 134,
+    "depthClass": "Intermedio",
+    "intensity": "II-III Puerto Inca",
+    "region": "HUÁNUCO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-832",
+    "igpCode": "2026-832",
+    "reportNumber": 832,
+    "occurredAt": "2026-11-25T09:07:32.000Z",
+    "magnitude": {
+      "value": 4.2,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -15.38,
+      "longitude": -76,
+      "description": "90 km al O de San Juan de Marcona, Nasca - Ica"
+    },
+    "depthKm": 42,
+    "depthClass": "Superficial",
+    "intensity": "",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-831",
+    "igpCode": "2026-831",
+    "reportNumber": 831,
+    "occurredAt": "2026-11-24T23:52:24.000Z",
+    "magnitude": {
+      "value": 4,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -9.59,
+      "longitude": -75.89,
+      "description": "36 km al N de Panao, Pachitea - Huánuco"
+    },
+    "depthKm": 13,
+    "depthClass": "Superficial",
+    "intensity": "III Panao",
+    "region": "HUÁNUCO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-830",
+    "igpCode": "2026-830",
+    "reportNumber": 830,
+    "occurredAt": "2026-11-24T22:36:29.000Z",
+    "magnitude": {
+      "value": 4.7,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -15.3,
+      "longitude": -75.89,
+      "description": "78 km al O de San Juan de Marcona, Nasca - Ica"
+    },
+    "depthKm": 17,
+    "depthClass": "Superficial",
+    "intensity": "II San Juan de Marcona",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-829",
+    "igpCode": "2026-829",
+    "reportNumber": 829,
+    "occurredAt": "2026-11-24T12:58:57.000Z",
+    "magnitude": {
+      "value": 3.3,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -12.65,
+      "longitude": -76.75,
+      "description": "13 km al O de Mala, Cañete - Lima"
+    },
+    "depthKm": 58,
+    "depthClass": "Superficial",
+    "intensity": "II-III Mala",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-828",
+    "igpCode": "2026-828",
+    "reportNumber": 828,
+    "occurredAt": "2026-11-24T05:05:03.000Z",
+    "magnitude": {
+      "value": 3.3,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -16.54,
+      "longitude": -72.87,
+      "description": "20 km al NO de Camaná, Camaná - Arequipa"
+    },
+    "depthKm": 40,
+    "depthClass": "Superficial",
+    "intensity": "II Camaná",
+    "region": "AREQUIPA",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-827",
+    "igpCode": "2026-827",
+    "reportNumber": 827,
+    "occurredAt": "2026-11-24T01:31:22.000Z",
+    "magnitude": {
+      "value": 3.4,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -8.29,
+      "longitude": -77.83,
+      "description": "13 km al SE de Pampas, Pallasca - Áncash"
+    },
+    "depthKm": 11,
+    "depthClass": "Superficial",
+    "intensity": "II Pampas",
+    "region": "ÁNCASH",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-826",
+    "igpCode": "2026-826",
+    "reportNumber": 826,
+    "occurredAt": "2026-11-23T17:07:22.000Z",
+    "magnitude": {
+      "value": 3.7,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -17.05,
+      "longitude": -71.16,
+      "description": "29 km al NO de Moquegua, Mariscal Nieto - Moquegua"
+    },
+    "depthKm": 40,
+    "depthClass": "Superficial",
+    "intensity": "II-III Moquegua",
+    "region": "MOQUEGUA",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-825",
+    "igpCode": "2026-825",
+    "reportNumber": 825,
+    "occurredAt": "2026-11-22T21:35:27.000Z",
+    "magnitude": {
+      "value": 5,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -10.96,
+      "longitude": -76.17,
+      "description": "30 km al NO de Junín, Junín - Junín"
+    },
+    "depthKm": 145,
+    "depthClass": "Intermedio",
+    "intensity": "IV Junín",
+    "region": "JUNÍN",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-824",
+    "igpCode": "2026-824",
+    "reportNumber": 824,
+    "occurredAt": "2026-11-22T05:51:57.000Z",
+    "magnitude": {
+      "value": 5.1,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -10.85,
+      "longitude": -76.1,
+      "description": "25 km al SE de Cerro de Pasco, Pasco - Pasco"
+    },
+    "depthKm": 132,
+    "depthClass": "Intermedio",
+    "intensity": "IV Cerro de Pasco",
+    "region": "PASCO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-823",
+    "igpCode": "2026-823",
+    "reportNumber": 823,
+    "occurredAt": "2026-11-22T05:09:55.000Z",
+    "magnitude": {
+      "value": 4.6,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -7.91,
+      "longitude": -74.64,
+      "description": "54 km al N de Pucallpa, Coronel Portillo - Ucayali"
+    },
+    "depthKm": 156,
+    "depthClass": "Intermedio",
+    "intensity": "II Pucallpa",
+    "region": "UCAYALI",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-822",
+    "igpCode": "2026-822",
+    "reportNumber": 822,
+    "occurredAt": "2026-11-22T02:18:41.000Z",
+    "magnitude": {
+      "value": 3.5,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -7.47,
+      "longitude": -79.97,
+      "description": "52 km al O de San Pedro de Lloc, Pacasmayo - La Libertad"
+    },
+    "depthKm": 42,
+    "depthClass": "Superficial",
+    "intensity": "II San Pedro de Lloc",
+    "region": "OCEANO",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-821",
+    "igpCode": "2026-821",
+    "reportNumber": 821,
+    "occurredAt": "2026-11-21T16:20:10.000Z",
+    "magnitude": {
+      "value": 3.6,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -16.1,
+      "longitude": -72.29,
+      "description": "22 km al E de Aplao, Castilla - Arequipa"
+    },
+    "depthKm": 14,
+    "depthClass": "Superficial",
+    "intensity": "II-III Aplao",
+    "region": "AREQUIPA",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-820",
+    "igpCode": "2026-820",
+    "reportNumber": 820,
+    "occurredAt": "2026-11-21T13:21:56.000Z",
+    "magnitude": {
+      "value": 3.5,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -12.15,
+      "longitude": -75.37,
+      "description": "13 km al SO de Chupaca, Chupaca - Junín"
+    },
+    "depthKm": 9,
+    "depthClass": "Superficial",
+    "intensity": "II-III Chupaca",
+    "region": "JUNÍN",
+    "source": "IGP"
+  },
+  {
+    "id": "2026-819",
+    "igpCode": "2026-819",
+    "reportNumber": 819,
+    "occurredAt": "2026-11-21T05:12:03.000Z",
+    "magnitude": {
+      "value": 5,
+      "scale": "M"
+    },
+    "epicenter": {
+      "latitude": -10.96,
+      "longitude": -76.18,
+      "description": "30 km al NO de Junín, Junín - Junín"
+    },
+    "depthKm": 127,
+    "depthClass": "Intermedio",
+    "intensity": "III Junín",
+    "region": "JUNÍN",
+    "source": "IGP"
+  }
+]

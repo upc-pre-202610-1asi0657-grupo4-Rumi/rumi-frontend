@@ -4,8 +4,8 @@ export interface SeismicEvent {
   occurredAt: string;
   magnitude: number;
   description: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   depthKm?: number;
   department?: string;
   magnitudeScale?: string;

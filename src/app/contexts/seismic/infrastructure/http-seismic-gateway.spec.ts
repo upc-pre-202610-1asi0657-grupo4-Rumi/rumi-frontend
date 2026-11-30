@@ -1,3 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { HttpSeismicGateway } from './http-seismic-gateway';
 import { describe, expect, it } from 'vitest';
 import { assembleRecentEvents, assembleSeismicEvent } from './seismic-assembler';
 
@@ -84,7 +89,33 @@ describe('seismic response assemblers', () => {
       depthKm: data.depthKm,
       magnitude: 4.4,
       latitude: data.epicenter.latitude,
+      department: data.region,
       region: data.region,
     });
+  });
+});
+
+describe('seismic HTTP gateway', () => {
+  it('requests the latest twenty and the bounded history separately', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const gateway = TestBed.inject(HttpSeismicGateway);
+    const http = TestBed.inject(HttpTestingController);
+    const recent = firstValueFrom(gateway.recent());
+    http
+      .expectOne('/api/v1/seismic-events/recent?limit=20')
+      .flush({ feed: 'IGP-CENSIS', lastSyncAt: null, stale: true, events: [] });
+    expect(await recent).toMatchObject({ stale: true, events: [] });
+
+    const range = { from: '2026-11-30T05:00:00.000Z', to: '2026-12-01T04:59:59.999Z' };
+    const history = firstValueFrom(gateway.history(range));
+    const request = http.expectOne(({ url }) => url === '/api/v1/seismic-events');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('from')).toBe(range.from);
+    expect(request.request.params.get('to')).toBe(range.to);
+    request.flush([]);
+    expect(await history).toEqual([]);
+    http.verify();
   });
 });
