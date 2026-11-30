@@ -47,7 +47,7 @@ export const demoAccounts: readonly DemoAccount[] = [
   {
     id: 'demo-platform-support',
     email: 'platform-support@rumi.test',
-    role: 'PLATFORM_ADMIN',
+    role: 'PLATFORM_SUPPORT',
     label: 'demo.platformSupport',
     buildingIds: [],
   },

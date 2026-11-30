@@ -92,8 +92,8 @@
     "administrator": "Building administrator",
     "resident": "Resident",
     "newResident": "Resident without a building",
-    "platform": "Platform administrator",
-    "platformSupport": "Platform support",
+    "platform": "Rumi Admin",
+    "platformSupport": "Rumi Support",
     "resetLink": "Open demo recovery link"
   },
   "errors": {

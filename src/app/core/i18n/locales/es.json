@@ -92,8 +92,8 @@
     "administrator": "Administrador",
     "resident": "Residente",
     "newResident": "Residente sin edificio",
-    "platform": "Plataforma",
-    "platformSupport": "Soporte de plataforma",
+    "platform": "Admin Rumi",
+    "platformSupport": "Soporte Rumi",
     "resetLink": "Abrir enlace de recuperación de prueba"
   },
   "errors": {

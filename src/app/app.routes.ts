@@ -91,7 +91,7 @@ export const routes: Routes = [
   },
   {
     path: 'platform',
-    canActivate: [authGuard, roleGuard('PLATFORM_ADMIN')],
+    canActivate: [authGuard, roleGuard('PLATFORM_ADMIN', 'PLATFORM_SUPPORT')],
     loadChildren: () =>
       import('./shells/platform/platform.routes').then((module) => module.platformRoutes),
   },

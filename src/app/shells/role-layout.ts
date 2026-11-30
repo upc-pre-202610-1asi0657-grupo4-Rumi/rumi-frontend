@@ -17,7 +17,7 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { AuthFacade } from '../contexts/iam/application/auth-facade';
-import { Role, roleHome } from '../contexts/iam/domain/auth';
+import { isPlatformRole, Role, roleHome } from '../contexts/iam/domain/auth';
 import { DemoAccess } from '../core/auth/demo-access';
 import { LanguageSwitch } from '../shared/presentation/language-switch';
 import { roleNavigation } from './role-navigation';
@@ -47,6 +47,7 @@ export class RoleLayout {
   private readonly breakpoints = inject(BreakpointObserver);
 
   protected readonly role = this.route.snapshot.data['role'] as Role;
+  protected readonly platform = isPlatformRole(this.role);
   protected readonly home = roleHome[this.role];
   protected readonly session = this.auth.session;
   protected readonly compact = signal(false);
@@ -56,7 +57,7 @@ export class RoleLayout {
     { initialValue: this.breakpoints.isMatched('(max-width: 51.99rem)') },
   );
   protected readonly buildingIds = computed(() =>
-    this.role === 'PLATFORM_ADMIN' ? [] : (this.session()?.buildingIds ?? []),
+    this.platform ? [] : (this.session()?.buildingIds ?? []),
   );
   protected readonly selected = toSignal(
     this.router.events.pipe(

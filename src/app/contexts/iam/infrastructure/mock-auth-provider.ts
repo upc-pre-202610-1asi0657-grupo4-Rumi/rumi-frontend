@@ -58,7 +58,9 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
 
   override reissueToken(session: Session): Observable<Session> {
     const account = this.accounts.get(session.email);
-    return account?.id === session.userId ? of(this.issue(account)) : failure(401);
+    return account?.id === session.userId
+      ? of({ ...this.issue(account), authenticatedAt: session.authenticatedAt })
+      : failure(401);
   }
 
   override forgotPassword(email: string): Observable<string | null> {
@@ -93,6 +95,7 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
       role: account.role,
       buildingIds: [...new Set([...account.buildingIds, ...this.records.membership(account.id)])],
       expiresAt,
+      authenticatedAt: Date.now(),
       token: 'mock-' + crypto.randomUUID(),
     };
   }

@@ -4,4 +4,5 @@ export const roleLabels: Record<Role, 'building' | 'resident' | 'platform'> = {
   ADMINISTRATOR: 'building',
   RESIDENT: 'resident',
   PLATFORM_ADMIN: 'platform',
+  PLATFORM_SUPPORT: 'platform',
 };

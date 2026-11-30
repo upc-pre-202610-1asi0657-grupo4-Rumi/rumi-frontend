@@ -1,3 +1,4 @@
+import { isPlatformRole } from '../../iam/domain/auth';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -36,7 +37,7 @@ export class AlertLinkPage {
           const session = this.sessions.current();
           if (
             !session ||
-            session.role === 'PLATFORM_ADMIN' ||
+            isPlatformRole(session.role) ||
             !session.buildingIds.includes(alert.buildingId)
           ) {
             void this.router.navigate(['/403'], { replaceUrl: true });

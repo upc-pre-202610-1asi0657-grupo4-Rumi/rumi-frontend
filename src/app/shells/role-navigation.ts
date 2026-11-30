@@ -1,4 +1,4 @@
-import { Role, roleHome } from '../contexts/iam/domain/auth';
+import { isPlatformRole, Role, roleHome } from '../contexts/iam/domain/auth';
 
 const section = {
   overview: { label: 'common.overview', icon: 'M3 11.5 12 4l9 7.5M5 10v10h14V10m-9 10v-6h4v6' },
@@ -37,6 +37,7 @@ const section = {
   },
 };
 type Section = keyof typeof section;
+const platformMenu = ['users', 'subscriptions', 'buildings', 'audit', 'support'] as const;
 const menus: Record<Role, readonly Section[]> = {
   ADMINISTRATOR: [
     'settings',
@@ -49,14 +50,15 @@ const menus: Record<Role, readonly Section[]> = {
     'billing',
   ],
   RESIDENT: ['alerts', 'checklist', 'evacuation', 'seismic', 'report', 'profile'],
-  PLATFORM_ADMIN: ['buildings', 'users', 'subscriptions', 'audit', 'support'],
+  PLATFORM_ADMIN: platformMenu,
+  PLATFORM_SUPPORT: platformMenu,
 };
 
 export function roleNavigation(role: Role, id: string | null) {
   const root = roleHome[role];
   const base = id ? [root, id] : [root];
   const items: readonly Section[] =
-    id || role === 'PLATFORM_ADMIN' ? menus[role] : role === 'RESIDENT' ? ['profile'] : [];
+    id || isPlatformRole(role) ? menus[role] : role === 'RESIDENT' ? ['profile'] : [];
   return [
     { ...section.overview, path: base },
     ...items.map((key) => ({ ...section[key], path: [...base, key] })),

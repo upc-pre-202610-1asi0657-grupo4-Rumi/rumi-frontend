@@ -16,9 +16,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-export function roleGuard(role: Role): CanActivateFn {
-  return () =>
-    inject(SessionStore).current()?.role === role || inject(Router).createUrlTree(['/403']);
+export function roleGuard(...roles: Role[]): CanActivateFn {
+  return () => {
+    const session = inject(SessionStore).current();
+    return (session && roles.includes(session.role)) || inject(Router).createUrlTree(['/403']);
+  };
 }
 
 export const buildingMemberGuard: CanActivateFn = (route) => {

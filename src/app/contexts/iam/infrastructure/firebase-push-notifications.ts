@@ -1,3 +1,4 @@
+import { isPlatformRole } from '../domain/auth';
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, Injector, computed, effect, inject, signal } from '@angular/core';
@@ -81,7 +82,7 @@ export class FirebasePushNotifications extends PushNotifications {
 
   private async activate(): Promise<PushPermission> {
     const actor = this.session.current();
-    if (!actor || actor.role === 'PLATFORM_ADMIN' || !this.supportsPush()) return 'unavailable';
+    if (!actor || isPlatformRole(actor.role) || !this.supportsPush()) return 'unavailable';
     const permission =
       Notification.permission === 'default'
         ? await Notification.requestPermission()
