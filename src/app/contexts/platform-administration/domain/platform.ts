@@ -11,11 +11,32 @@ export interface PlatformUser {
   role: Role;
   status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'ANONYMIZED' | 'EXPIRED';
   buildingIds: string[];
+  activeSubscription?: boolean;
   createdAt: string;
   lastAccessAt: string | null;
   sessionsRevokedAt?: string;
   supportExpiresAt: string | null;
   smsConsent: boolean;
+}
+
+export type UserSort = 'createdAt' | 'lastAccessAt' | 'subscription';
+
+export interface UserDirectoryQuery {
+  q?: string;
+  role?: string;
+  status?: string;
+  subscribed?: boolean;
+  sort?: UserSort;
+  descending?: boolean;
+  page: number;
+  size: number;
+}
+
+export interface UserDirectoryPage {
+  items: PlatformUser[];
+  page: number;
+  totalElements: number;
+  totalPages: number;
 }
 
 export interface PlatformBuilding {

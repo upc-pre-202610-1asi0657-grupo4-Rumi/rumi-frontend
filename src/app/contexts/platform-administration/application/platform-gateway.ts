@@ -11,12 +11,19 @@ import {
   SmsCampaign,
   SmsPreview,
   SmsTemplateRequest,
+  PlatformSummary,
+  UserDirectoryQuery,
+  UserDirectoryPage,
   WriteAuthorization,
 } from '../domain/platform';
 
-export const platformIam = new InjectionToken<Pick<PlatformGateway, 'audit' | 'execute'>>(
-  'Platform IAM',
-);
+export interface PlatformIamGateway extends Pick<PlatformGateway, 'user' | 'audit' | 'execute'> {
+  directory(query: UserDirectoryQuery): Observable<UserDirectoryPage>;
+  usersSummary(): Observable<PlatformSummary['users']>;
+  supportAccounts(): Observable<PlatformUser[]>;
+}
+
+export const platformIam = new InjectionToken<PlatformIamGateway>('Platform IAM');
 
 export abstract class PlatformGateway {
   abstract readonly demo: boolean;

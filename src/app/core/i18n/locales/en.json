@@ -53,8 +53,8 @@
       "action": "Request link"
     },
     "reset": {
-      "title": "Change your password",
-      "description": "Choose a new password for your Rumi account.",
+      "title": "Set your password",
+      "description": "Choose a password to access Rumi.",
       "action": "Save password"
     },
     "visualTitle": "Your building’s health,",
@@ -679,6 +679,7 @@
       "ALERT_ACKNOWLEDGED": "Alert acknowledged",
       "ALERT_RESOLVED": "Alert resolved",
       "unknown": "Audit event"
-    }
+    },
+    "demoBuildingMetrics": "Demo building and subscription metrics"
   }
 }

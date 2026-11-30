@@ -43,6 +43,17 @@ describe('T10 HTTP platform gateway', () => {
     body: object;
   }[] = [
     {
+      command: {
+        type: 'createUser',
+        fullName: 'Prueba',
+        email: 'qa@example.test',
+        role: 'RESIDENT',
+      },
+      method: 'POST',
+      path: '/users',
+      body: { fullName: 'Prueba', email: 'qa@example.test', role: 'RESIDENT', reason },
+    },
+    {
       command: { type: 'editUser', targetId: 'target', fullName: 'Nombre legal' },
       method: 'PATCH',
       path: '/users/target',
@@ -50,15 +61,15 @@ describe('T10 HTTP platform gateway', () => {
     },
     {
       command: { type: 'removePhone', targetId: 'target' },
-      method: 'DELETE',
-      path: '/users/target/alert-phone',
-      body: { reason },
+      method: 'PATCH',
+      path: '/users/target',
+      body: { removeAlertPhone: true, reason },
     },
     {
       command: { type: 'changeRole', targetId: 'target', role: 'RESIDENT' },
       method: 'PATCH',
       path: '/users/target/role',
-      body: { role: 'RESIDENT', reason },
+      body: { role: 'RESIDENT', ...confirmed },
     },
     {
       command: { type: 'suspendUser', targetId: 'target' },
@@ -141,6 +152,92 @@ describe('T10 HTTP platform gateway', () => {
       await result;
     },
   );
+
+  it('loads backend pagination, mapped status filters, subscription indicators and masked detail', async () => {
+    const row = {
+      id: 'user-id',
+      fullName: 'Ana Torres',
+      email: 'ana@example.test',
+      role: 'RESIDENT',
+      status: 'PENDING_ACTIVATION',
+      createdAt: '2026-11-30T10:00:00Z',
+      lastLoginAt: null,
+    };
+    const list = firstValueFrom(
+      api.directory({
+        q: '  Ana  ',
+        status: 'INVITED',
+        role: 'RESIDENT',
+        subscribed: false,
+        sort: 'lastAccessAt',
+        descending: false,
+        page: 1,
+        size: 8,
+      }),
+    );
+    const directory = http.expectOne(({ url }) => url === prefix + '/users');
+    expect(directory.request.params.get('q')).toBe('Ana');
+    expect(directory.request.params.get('status')).toBe('PENDING_ACTIVATION');
+    expect(directory.request.params.get('subscribed')).toBe('false');
+    expect(directory.request.params.get('sort')).toBe('lastLoginAt');
+    expect(directory.request.params.get('dir')).toBe('asc');
+    directory.flush({
+      items: [{ ...row, subscription: { active: false } }],
+      page: 1,
+      size: 8,
+      totalElements: 9,
+      totalPages: 2,
+      totalsByRole: { RESIDENT: 9 },
+    });
+    expect(await list).toMatchObject({
+      page: 1,
+      totalElements: 9,
+      totalPages: 2,
+      items: [{ name: 'Ana Torres', status: 'INVITED', activeSubscription: false }],
+    });
+
+    const detail = firstValueFrom(api.user(row.id));
+    http.expectOne(prefix + '/users/' + row.id).flush({
+      ...row,
+      alertPhone: '+51******565',
+      buildingIds: ['building-id'],
+      subscriptions: [{ active: true }],
+    });
+    expect(await detail).toMatchObject({
+      phone: '+51******565',
+      buildingIds: ['building-id'],
+      activeSubscription: true,
+    });
+  });
+
+  it('maps support account rows without relying on a role field', async () => {
+    const result = firstValueFrom(api.supportAccounts());
+    http.expectOne(prefix + '/support-accounts').flush([
+      {
+        id: 'support-id',
+        fullName: 'Soporte',
+        email: 'support@example.test',
+        status: 'EXPIRED',
+        accessExpiresAt: '2026-11-29T10:00:00Z',
+        lastLoginAt: null,
+        createdAt: '2026-11-20T10:00:00Z',
+      },
+    ]);
+    expect(await result).toMatchObject([
+      {
+        role: 'PLATFORM_SUPPORT',
+        status: 'EXPIRED',
+        supportExpiresAt: '2026-11-29T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('requires a matching target when changing a role', () => {
+    expect(() =>
+      api.execute({ type: 'changeRole', targetId: 'target', role: 'RESIDENT' }, { reason }),
+    ).toThrow();
+    http.expectNone(prefix + '/users/target/role');
+  });
 
   it('rejects a mismatched confirmTarget before sending any write', () => {
     expect(() => api.execute({ type: 'anonymize', targetId: 'other' }, confirmed)).toThrow();

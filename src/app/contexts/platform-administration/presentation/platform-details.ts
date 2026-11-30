@@ -39,6 +39,14 @@ interface DetailsData {
           <dd>{{ account.phone || '—' }}</dd>
           <dt>{{ 'platform.userType' | translate }}</dt>
           <dd>{{ 'platform.role.' + account.role | translate }}</dd>
+          @if (account.supportExpiresAt) {
+            <dt>{{ 'platform.end' | translate }}</dt>
+            <dd>
+              {{
+                account.supportExpiresAt | date: 'dd/MM/yyyy HH:mm' : '-0500' : language.locale()
+              }}
+            </dd>
+          }
           <dt>{{ 'platform.buildings' | translate }}</dt>
           <dd>{{ assignedBuildings() || '—' }}</dd>
           <dt>{{ 'platform.subscription' | translate }}</dt>
@@ -67,7 +75,11 @@ interface DetailsData {
         @if (account.status !== 'ANONYMIZED') {
           <h3>{{ 'platform.actions' | translate }}</h3>
           <div class="row-actions">
-            <rumi-platform-control action="editUser" (invoke)="edit(account)" />
+            <rumi-platform-control
+              action="editUser"
+              [inactive]="!!data.operations.iam && isPlatformRole(account.role)"
+              (invoke)="edit(account)"
+            />
             <rumi-platform-control
               action="removePhone"
               [inactive]="!account.phone"
@@ -75,12 +87,21 @@ interface DetailsData {
             />
             <rumi-platform-control
               action="changeRole"
-              [inactive]="isPlatformRole(account.role) || account.id === data.operations.actorId()"
+              [inactive]="
+                isPlatformRole(account.role) ||
+                account.id === data.operations.actorId() ||
+                (!!data.operations.iam && !!account.buildingIds.length)
+              "
               (invoke)="changeRole(account)"
             />
-            <rumi-platform-control action="sendReset" (invoke)="userAction('sendReset', account)" />
+            <rumi-platform-control
+              action="sendReset"
+              [inactive]="!!data.operations.iam && account.status !== 'ACTIVE'"
+              (invoke)="userAction('sendReset', account)"
+            />
             <rumi-platform-control
               action="sendInvite"
+              [inactive]="!!data.operations.iam && account.status !== 'INVITED'"
               (invoke)="userAction('sendInvite', account)"
             />
             @if (account.status === 'SUSPENDED') {
@@ -102,7 +123,10 @@ interface DetailsData {
             />
             <rumi-platform-control
               action="anonymize"
-              [inactive]="account.id === data.operations.actorId()"
+              [inactive]="
+                account.id === data.operations.actorId() ||
+                (!!data.operations.iam && isPlatformRole(account.role))
+              "
               (invoke)="userAction('anonymize', account)"
             />
           </div>
@@ -185,7 +209,9 @@ export class PlatformDetails {
     (): Observable<{ user: PlatformUser | null; building: PlatformBuilding | null }> =>
       this.data.kind === 'building'
         ? this.api.building(this.data.id).pipe(map((building) => ({ building, user: null })))
-        : this.api.user(this.data.id).pipe(map((user) => ({ user, building: null }))),
+        : (this.data.operations.iam ?? this.api)
+            .user(this.data.id)
+            .pipe(map((user) => ({ user, building: null }))),
   );
   private readonly record = computed(() => {
     const state = this.details.state();
@@ -194,16 +220,21 @@ export class PlatformDetails {
   protected readonly user = computed(() => this.record()?.user);
   protected readonly building = computed(() => this.record()?.building);
   protected readonly title = computed(() => this.user()?.name ?? this.building()?.name ?? '');
-  protected readonly assignedBuildings = computed(() =>
-    this.snapshot()
-      ?.buildings.filter((item) => this.user()?.buildingIds.includes(item.id))
+  protected readonly assignedBuildings = computed(() => {
+    const ids = this.user()?.buildingIds ?? [];
+    if (this.data.operations.iam) return ids.map((id) => id.slice(0, 8) + '…').join(', ');
+    return this.snapshot()
+      ?.buildings.filter((item) => ids.includes(item.id))
       .map((item) => item.name)
-      .join(', '),
-  );
-  protected readonly activeSubscription = computed(() =>
-    this.snapshot()?.subscriptions.some(
-      (item) => item.status === 'ACTIVE' && this.user()?.buildingIds.includes(item.buildingId),
-    ),
+      .join(', ');
+  });
+  protected readonly activeSubscription = computed(
+    () =>
+      this.user()?.activeSubscription ??
+      this.snapshot()?.subscriptions.some(
+        (item) => item.status === 'ACTIVE' && this.user()?.buildingIds.includes(item.buildingId),
+      ) ??
+      false,
   );
   protected readonly administrator = computed(
     () =>
@@ -238,6 +269,7 @@ export class PlatformDetails {
       }),
       {
         target: user.email,
+        confirmation: this.data.operations.iam ? user.email : undefined,
         fields: [
           {
             name: 'role',

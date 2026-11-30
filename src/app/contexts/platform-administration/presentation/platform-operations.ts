@@ -3,19 +3,21 @@ import { computed, DestroyRef, inject, Injectable, Injector, signal } from '@ang
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { catchError, filter, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
 import { errorKey, hasProblemDetail } from '../../../core/http/error-copy';
 import { actionState, loadResource } from '../../../core/http/resource';
 import { platformIam, PlatformGateway } from '../application/platform-gateway';
 import {
+  emptyPlatformSnapshot,
   PlatformAction,
   PlatformCommand,
   PlatformSection,
   PlatformSnapshot,
   SmsCampaign,
 } from '../domain/platform';
-import { accountAccessActions, AccountAccessAction, isPlatformId } from '../domain/platform-iam';
+import { isIamAction } from '../domain/platform-iam';
+import { platformSummary } from '../domain/platform-summary';
 import { canWritePlatform, requiresConfirmation } from '../domain/platform-permissions';
 import {
   PlatformWriteDialog,
@@ -37,10 +39,12 @@ export class PlatformOperations {
   readonly role = computed(() => this.session()?.role);
   readonly actorId = computed(() => this.session()?.userId);
   private readonly section = inject(ActivatedRoute).snapshot.data['section'] as PlatformSection;
-  readonly demo = this.api.demo && (this.section !== 'audit' || !this.iam);
+  readonly demo =
+    !this.iam || ['buildings', 'subscriptions', 'communications'].includes(this.section);
+  readonly mixedOverview = !!this.iam && this.section === 'overview';
   readonly revision = signal(0);
   readonly campaign = signal<SmsCampaign | null>(null);
-  readonly data = loadResource(this.actorId, () => this.api.snapshot(this.section));
+  readonly data = loadResource(this.actorId, () => this.loadSnapshot());
   readonly snapshot = computed(() => {
     const state = this.data.state();
     const update = this.updates();
@@ -55,13 +59,31 @@ export class PlatformOperations {
     return canWritePlatform(this.role(), action);
   }
 
-  writeAccountAccess(action: AccountAccessAction, targetId: string): void {
-    if (!this.iam || !isPlatformId(targetId) || !accountAccessActions.includes(action)) return;
-    this.write(action, () => ({ type: action, targetId }), {
-      target: targetId,
-      confirmation: action === 'suspendUser' ? targetId : undefined,
-      live: true,
-    });
+  private loadSnapshot(): Observable<PlatformSnapshot> {
+    const iam = this.iam;
+    if (!iam) return this.api.snapshot(this.section);
+    const empty = emptyPlatformSnapshot();
+    switch (this.section) {
+      case 'users':
+        return of(empty);
+      case 'support':
+        if (this.role() !== 'PLATFORM_ADMIN') return of(empty);
+        return iam.supportAccounts().pipe(map((users) => ({ ...empty, users })));
+      case 'audit':
+        return iam.directory({ page: 0, size: 20 }).pipe(
+          map(({ items }) => ({ ...empty, users: items })),
+          catchError(() => of(empty)),
+        );
+      case 'overview':
+        return forkJoin({ mock: this.api.snapshot('overview'), users: iam.usersSummary() }).pipe(
+          map(({ mock, users }) => ({
+            ...mock,
+            summary: { ...(mock.summary ?? platformSummary(mock)), users },
+          })),
+        );
+      default:
+        return this.api.snapshot(this.section);
+    }
   }
 
   write(
@@ -73,10 +95,10 @@ export class PlatformOperations {
       confirmation?: string;
       preview?: string;
       guidance?: string;
-      live?: boolean;
     } = {},
   ): void {
-    const api = options.live ? this.iam : this.api;
+    const live = !!this.iam && isIamAction(action);
+    const api = live && this.iam ? this.iam : this.api;
     const actorId = this.actorId();
     if (!api || !actorId || !this.allowed(action) || this.busy()) return;
     const data: WriteDialogData = {
@@ -100,8 +122,8 @@ export class PlatformOperations {
         const input = command(values);
         if (input.type !== action || actorId !== this.actorId() || !this.allowed(action)) return;
         const authorization =
-          requiresConfirmation(action) &&
-          (!options.live || action === 'suspendUser') &&
+          (requiresConfirmation(action) || (live && action === 'changeRole')) &&
+          (!live || action !== 'revokeSessions') &&
           'targetId' in input
             ? { reason, confirm: true as const, confirmTarget: input.targetId }
             : action === 'sendSms'
@@ -109,7 +131,7 @@ export class PlatformOperations {
               : { reason };
         this.notice.set('');
         this.campaign.set(null);
-        const refreshDemo = !options.live && action !== 'sendEmail' && action !== 'sendSms';
+        const refreshDemo = !live && action !== 'sendEmail' && action !== 'sendSms';
         this.task.run(
           () =>
             api.execute(input, authorization).pipe(
@@ -129,16 +151,26 @@ export class PlatformOperations {
               this.updates.set(null);
               this.data.reload();
             }
+            if (live && this.section === 'support') this.data.reload();
             if (campaign) this.campaign.set(campaign);
             this.revision.update((revision) => revision + 1);
-            this.notice.set(options.live ? 'platform.savedApi' : 'platform.saved');
+            this.notice.set(live ? 'platform.savedApi' : 'platform.saved');
           },
           (error) => {
             if (error instanceof HttpErrorResponse && error.status === 409) {
-              if (action === 'anonymize') return 'platform.changeAdministratorFirst';
+              if (
+                action === 'anonymize' &&
+                (!live ||
+                  hasProblemDetail(
+                    error,
+                    'The user administers a building: change its administrator first',
+                  ))
+              )
+                return 'platform.changeAdministratorFirst';
+              if (action === 'createUser' || action === 'createSupport') return 'errors.emailInUse';
               if (
                 action === 'suspendUser' &&
-                options.live &&
+                live &&
                 (options.target?.toLowerCase() === actorId.toLowerCase() ||
                   hasProblemDetail(error, 'A platform administrator cannot act on its own account'))
               )

@@ -1,18 +1,20 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, Injector, signal } from '@angular/core';
+import { Component, computed, effect, inject, Injector, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { of } from 'rxjs';
+import { loadResource } from '../../../core/http/resource';
+import { DataState } from '../../../shared/presentation/data-state';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Languages } from '../../../core/i18n/language';
 import { RegistrationRole, roles } from '../../iam/domain/auth';
-import { PlatformUser } from '../domain/platform';
+import { PlatformUser, UserSort } from '../domain/platform';
 import { PlatformControl } from './platform-control';
 import { PlatformDetails } from './platform-details';
 import { PlatformOperations } from './platform-operations';
 
-type SortColumn = 'createdAt' | 'lastAccessAt' | 'subscription';
 const pageSize = 8;
 const sortOptions = [
   { column: 'createdAt', descending: true, key: 'newest' },
@@ -37,6 +39,7 @@ export function buildingNames(user: PlatformUser, names: ReadonlyMap<string, str
 @Component({
   selector: 'rumi-platform-directory',
   imports: [
+    DataState,
     DatePipe,
     MatButtonModule,
     MatMenuModule,
@@ -53,12 +56,12 @@ export class PlatformDirectory {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   protected readonly roles = roles;
-  protected readonly statuses = ['ACTIVE', 'INVITED', 'SUSPENDED', 'ANONYMIZED'];
+  protected readonly statuses = ['ACTIVE', 'INVITED', 'SUSPENDED', 'ANONYMIZED', 'EXPIRED'];
   protected readonly search = signal('');
   protected readonly role = signal('');
   protected readonly status = signal('');
   protected readonly subscribed = signal('');
-  protected readonly order = signal<{ column: SortColumn; descending: boolean }>({
+  protected readonly order = signal<{ column: UserSort; descending: boolean }>({
     column: 'createdAt',
     descending: true,
   });
@@ -71,6 +74,34 @@ export class PlatformDirectory {
           item.column === this.order().column && item.descending === this.order().descending,
       )?.key ?? 'newest',
   );
+  private readonly query = computed(() => {
+    this.operations.revision();
+    const order = this.order();
+    const subscribed = this.subscribed();
+    return {
+      q: this.search(),
+      role: this.role(),
+      status: this.status(),
+      subscribed: subscribed ? subscribed === 'yes' : undefined,
+      sort: order.column,
+      descending: order.descending,
+      page: this.page(),
+      size: pageSize,
+    };
+  });
+  protected readonly liveDirectory = loadResource(
+    this.query,
+    (query) => this.operations.iam?.directory(query) ?? of(null),
+  );
+  private readonly livePage = computed(() => {
+    const state = this.liveDirectory.state();
+    return state.status === 'ready' ? state.data : null;
+  });
+  protected readonly ready = computed(() => !this.operations.iam || this.livePage() !== null);
+  protected readonly total = computed(() =>
+    this.operations.iam ? (this.livePage()?.totalElements ?? 0) : this.filtered().length,
+  );
+
   private readonly activeBuildings = computed(
     () =>
       new Set(
@@ -108,16 +139,29 @@ export class PlatformDirectory {
       .sort((a, b) => (value(a) - value(b)) * (descending ? -1 : 1) || a.id.localeCompare(b.id));
   });
   protected readonly lastPage = computed(() =>
-    Math.max(0, Math.ceil(this.filtered().length / pageSize) - 1),
+    Math.max(0, (this.livePage()?.totalPages ?? Math.ceil(this.total() / pageSize)) - 1),
   );
-  protected readonly pageIndex = computed(() => Math.min(this.page(), this.lastPage()));
+  protected readonly pageIndex = computed(
+    () => this.livePage()?.page ?? Math.min(this.page(), this.lastPage()),
+  );
   protected readonly offset = computed(() => this.pageIndex() * pageSize);
   protected readonly visibleUsers = computed(() =>
-    this.filtered().slice(this.offset(), this.offset() + pageSize),
+    this.operations.iam
+      ? (this.livePage()?.items ?? [])
+      : this.filtered().slice(this.offset(), this.offset() + pageSize),
   );
 
+  constructor() {
+    effect(() => {
+      const result = this.livePage();
+      if (result && result.page === this.page() && result.page > this.lastPage()) {
+        this.page.set(this.lastPage());
+      }
+    });
+  }
+
   protected hasActiveSubscription(user: PlatformUser): boolean {
-    return user.buildingIds.some((id) => this.activeBuildings().has(id));
+    return user.activeSubscription ?? user.buildingIds.some((id) => this.activeBuildings().has(id));
   }
 
   protected buildingsFor(user: PlatformUser): string {
@@ -129,7 +173,7 @@ export class PlatformDirectory {
     this.page.set(0);
   }
 
-  protected sort(column: SortColumn): void {
+  protected sort(column: UserSort): void {
     const current = this.order();
     this.order.set({
       column,
@@ -146,7 +190,7 @@ export class PlatformDirectory {
     }
   }
 
-  protected direction(column: SortColumn): 'ascending' | 'descending' | null {
+  protected direction(column: UserSort): 'ascending' | 'descending' | null {
     const sort = this.order();
     return sort.column === column ? (sort.descending ? 'descending' : 'ascending') : null;
   }
@@ -170,6 +214,7 @@ export class PlatformDirectory {
   }
 
   protected sendReset(user: PlatformUser): void {
+    if (this.operations.iam && user.status !== 'ACTIVE') return;
     this.operations.write('sendReset', () => ({ type: 'sendReset', targetId: user.id }), {
       target: user.email,
     });

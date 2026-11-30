@@ -53,8 +53,8 @@
       "action": "Solicitar enlace"
     },
     "reset": {
-      "title": "Cambia tu contraseña",
-      "description": "Elige una nueva contraseña para tu cuenta de Rumi.",
+      "title": "Define tu contraseña",
+      "description": "Elige una contraseña para acceder a Rumi.",
       "action": "Guardar contraseña"
     },
     "visualTitle": "La salud de tu edificio,",
@@ -679,6 +679,7 @@
       "ALERT_ACKNOWLEDGED": "Alerta reconocida",
       "ALERT_RESOLVED": "Alerta resuelta",
       "unknown": "Evento de auditoría"
-    }
+    },
+    "demoBuildingMetrics": "Edificios y suscripciones de demostración"
   }
 }

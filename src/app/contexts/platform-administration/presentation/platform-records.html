@@ -140,7 +140,9 @@
         </div>
         <rumi-platform-control action="createSupport" (invoke)="createSupport()" />
       </header>
-      @if (support().length) {
+      @if (operations.iam && !operations.allowed('createSupport')) {
+        <p class="muted">{{ 'platform.adminRequired' | translate }}</p>
+      } @else if (support().length) {
         <div class="platform-table-scroll">
           <table class="platform-table" [attr.aria-label]="'platform.support' | translate">
             <thead>

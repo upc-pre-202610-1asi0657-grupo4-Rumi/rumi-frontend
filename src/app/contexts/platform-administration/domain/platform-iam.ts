@@ -1,7 +1,22 @@
-import { AuditFilters } from './platform';
+import { AuditFilters, PlatformAction } from './platform';
 
-export const accountAccessActions = ['suspendUser', 'reactivateUser', 'revokeSessions'] as const;
-export type AccountAccessAction = (typeof accountAccessActions)[number];
+const iamActions: readonly PlatformAction[] = [
+  'suspendUser',
+  'reactivateUser',
+  'revokeSessions',
+  'createUser',
+  'createSupport',
+  'editUser',
+  'removePhone',
+  'changeRole',
+  'anonymize',
+  'sendReset',
+  'sendInvite',
+];
+
+export function isIamAction(action: PlatformAction): boolean {
+  return iamActions.includes(action);
+}
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isPlatformId(id: string): boolean {
@@ -38,4 +53,11 @@ export const iamAuditActions = [
   'reactivateUser',
   'revokeSessions',
   'supportExpired',
+  'createUser',
+  'editUser',
+  'changeRole',
+  'anonymize',
+  'sendInvite',
+  'sendReset',
+  'createSupport',
 ];

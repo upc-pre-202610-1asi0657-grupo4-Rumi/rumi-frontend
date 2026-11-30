@@ -2,7 +2,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { expand, forkJoin, map, Observable, of, reduce } from 'rxjs';
 import { endpoint, gatewayError, inlineHttpErrors } from '../../../core/http/gateway';
-import { PlatformGateway } from '../application/platform-gateway';
+import { PlatformGateway, PlatformIamGateway } from '../application/platform-gateway';
 import {
   AuditEntry,
   AuditFilters,
@@ -19,6 +19,8 @@ import {
   SmsPreview,
   SmsTemplateRequest,
   WriteAuthorization,
+  UserDirectoryQuery,
+  UserDirectoryPage,
 } from '../domain/platform';
 import { isPlatformId, validAuditFilters } from '../domain/platform-iam';
 import { requiresConfirmation, validPlatformReason } from '../domain/platform-permissions';
@@ -27,16 +29,21 @@ type Page<T> =
   | T[]
   | { items: T[]; total: number; hasNext?: boolean }
   | { content: T[]; totalElements: number; last?: boolean };
-type UserDto = Omit<
-  PlatformUser,
-  'name' | 'phone' | 'lastAccessAt' | 'supportExpiresAt' | 'smsConsent' | 'buildingIds'
-> & {
-  fullName: string;
-  maskedPhone?: string | null;
-  lastLoginAt?: string | null;
+type UserDto = {
+  id: string;
+  fullName: string | null;
+  email: string | null;
+  role: PlatformUser['role'];
+  status: PlatformUser['status'] | 'PENDING_ACTIVATION' | 'DELETED';
+  createdAt: string;
+  lastLoginAt: string | null;
   accessExpiresAt?: string | null;
+  alertPhone?: string | null;
   buildingIds?: string[];
+  subscription?: { active: boolean };
+  subscriptions?: { active: boolean }[];
 };
+type SupportAccountDto = Omit<UserDto, 'role'>;
 type BuildingDto = Omit<PlatformBuilding, 'administratorId' | 'subscription'> & {
   administratorId?: string;
   administrator?: { id: string; fullName: string };
@@ -55,6 +62,7 @@ interface AuditDto {
   subjectUserId: string | null;
   subjectBuildingId: string | null;
   reason: string | null;
+  details?: { fields?: string[] };
 }
 interface AuditPageDto {
   items: AuditDto[];
@@ -76,18 +84,24 @@ function summarizePage<T>(data: Page<T>, offset: number) {
   return { ...data, hasNext: data.hasNext ?? offset + data.items.length < data.total };
 }
 
+function userStatus(status: UserDto['status']): PlatformUser['status'] {
+  if (status === 'PENDING_ACTIVATION') return 'INVITED';
+  if (status === 'DELETED') return 'ANONYMIZED';
+  return status;
+}
+
 function userView(dto: UserDto): PlatformUser {
   return {
     id: dto.id,
-    name: dto.fullName,
-    email: dto.email,
-    phone: dto.maskedPhone ?? '',
+    name: dto.fullName ?? '',
+    email: dto.email ?? '',
+    phone: dto.alertPhone ?? '',
     role: dto.role,
-    status: dto.status,
+    status: userStatus(dto.status),
     buildingIds: dto.buildingIds ?? [],
     createdAt: dto.createdAt,
     lastAccessAt: dto.lastLoginAt ?? null,
-    sessionsRevokedAt: dto.sessionsRevokedAt,
+    activeSubscription: dto.subscription?.active ?? dto.subscriptions?.some(({ active }) => active),
     supportExpiresAt: dto.accessExpiresAt ?? null,
     smsConsent: false,
   };
@@ -125,10 +139,13 @@ const auditLabels: Record<string, string> = {
   PLATFORM_USER_SUSPENDED: 'suspendUser',
   PLATFORM_USER_REACTIVATED: 'reactivateUser',
   PLATFORM_USER_ANONYMIZED: 'anonymize',
+  PLATFORM_ROLE_CHANGED: 'changeRole',
   PLATFORM_USER_ROLE_CHANGED: 'changeRole',
   PLATFORM_USER_CREATED: 'createUser',
+  PLATFORM_USER_UPDATED: 'editUser',
   PLATFORM_USER_NAME_UPDATED: 'editUser',
   PLATFORM_USER_PHONE_REMOVED: 'removePhone',
+  PLATFORM_SUPPORT_ACCOUNT_CREATED: 'createSupport',
   PLATFORM_SUPPORT_ACCESS_CREATED: 'createSupport',
   PLATFORM_SUPPORT_ACCESS_EXPIRED: 'supportExpired',
   PLATFORM_BUILDING_SUSPENDED: 'suspendBuilding',
@@ -146,7 +163,7 @@ export function auditType(action: string): string {
 }
 
 @Injectable({ providedIn: 'root' })
-export class HttpPlatformGateway extends PlatformGateway {
+export class HttpPlatformGateway extends PlatformGateway implements PlatformIamGateway {
   private readonly http = inject(HttpClient);
   readonly demo = false;
 
@@ -154,15 +171,13 @@ export class HttpPlatformGateway extends PlatformGateway {
     const empty = emptyPlatformSnapshot();
     if (section === 'overview') {
       return forkJoin({
-        users: this.get<PlatformSummary['users']>('/users/summary'),
+        users: this.usersSummary(),
         buildings: this.get<PlatformSummary['buildings']>('/buildings/summary'),
         subscriptions: this.get<PlatformSummary['subscriptions']>('/subscriptions/summary'),
       }).pipe(map((summary) => ({ ...empty, summary })));
     }
     if (section === 'support') {
-      return this.readAll<UserDto>('/support-accounts').pipe(
-        map((rows) => ({ ...empty, users: rows.map(userView) })),
-      );
+      return this.supportAccounts().pipe(map((users) => ({ ...empty, users })));
     }
     const users =
       section === 'subscriptions'
@@ -181,6 +196,48 @@ export class HttpPlatformGateway extends PlatformGateway {
 
     return forkJoin({ users, buildings, subscriptions }).pipe(
       map((records) => ({ ...empty, ...records })),
+    );
+  }
+
+  directory(query: UserDirectoryQuery): Observable<UserDirectoryPage> {
+    const { page, size, q, role, status, subscribed, sort, descending } = query;
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (q?.trim()) params = params.set('q', q.trim());
+    if (role) params = params.set('role', role);
+    if (status) {
+      const state =
+        status === 'INVITED' ? 'PENDING_ACTIVATION' : status === 'ANONYMIZED' ? 'DELETED' : status;
+      params = params.set('status', state);
+    }
+    if (subscribed !== undefined) params = params.set('subscribed', subscribed);
+    if (sort) params = params.set('sort', sort === 'lastAccessAt' ? 'lastLoginAt' : sort);
+    if (descending !== undefined) params = params.set('dir', descending ? 'desc' : 'asc');
+    return this.get<Omit<UserDirectoryPage, 'items'> & { items: UserDto[] }>('/users', params).pipe(
+      map((data) => ({ ...data, items: data.items.map(userView) })),
+    );
+  }
+
+  usersSummary(): Observable<PlatformSummary['users']> {
+    return this.get<
+      Omit<PlatformSummary['users'], 'byStatus'> & {
+        byStatus: Partial<Record<UserDto['status'], number>>;
+      }
+    >('/users/summary').pipe(
+      map((summary) => ({
+        ...summary,
+        byStatus: Object.fromEntries(
+          Object.entries(summary.byStatus).map(([status, value]) => [
+            userStatus(status as UserDto['status']),
+            value,
+          ]),
+        ),
+      })),
+    );
+  }
+
+  supportAccounts(): Observable<PlatformUser[]> {
+    return this.get<SupportAccountDto[]>('/support-accounts').pipe(
+      map((rows) => rows.map((row) => userView({ ...row, role: 'PLATFORM_SUPPORT' }))),
     );
   }
 
@@ -221,7 +278,10 @@ export class HttpPlatformGateway extends PlatformGateway {
         items: response.items.map((row) => ({
           id: row.id,
           actorRole: row.actorRole,
-          action: auditLabels[row.type] ?? row.type,
+          action:
+            row.type === 'PLATFORM_USER_UPDATED' && row.details?.fields?.includes('alertPhone')
+              ? 'removePhone'
+              : (auditLabels[row.type] ?? row.type),
           actorId: row.actorId,
           actor: '',
           source: row.source,
@@ -255,7 +315,7 @@ export class HttpPlatformGateway extends PlatformGateway {
     };
     if (
       command.type !== 'revokeSessions' &&
-      requiresConfirmation(command.type) &&
+      (requiresConfirmation(command.type) || command.type === 'changeRole') &&
       (!confirmed.confirm ||
         !('targetId' in command) ||
         confirmed.confirmTarget !== command.targetId)
@@ -280,9 +340,9 @@ export class HttpPlatformGateway extends PlatformGateway {
       case 'editUser':
         return this.mutate('PATCH', user, { fullName: command.fullName, reason });
       case 'removePhone':
-        return this.mutate('DELETE', user + '/alert-phone', { reason });
+        return this.mutate('PATCH', user, { removeAlertPhone: true, reason });
       case 'changeRole':
-        return this.mutate('PATCH', user + '/role', { role: command.role, reason });
+        return this.mutate('PATCH', user + '/role', { role: command.role, ...confirmed });
       case 'suspendUser':
         return this.mutate('POST', user + '/suspension', confirmed);
       case 'reactivateUser':

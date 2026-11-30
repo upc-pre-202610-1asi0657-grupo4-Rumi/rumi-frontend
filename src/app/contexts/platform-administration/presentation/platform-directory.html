@@ -52,6 +52,10 @@
     </label>
   </div>
 
+  @if (operations.iam) {
+    <rumi-data-state [state]="liveDirectory.state()" (retry)="liveDirectory.reload()" />
+  }
+
   @if (visibleUsers().length) {
     <div class="platform-table-scroll directory-table-frame">
       <table
@@ -193,7 +197,7 @@
             mat-menu-item
             class="directory-menu-item"
             type="button"
-            [disabled]="operations.busy()"
+            [disabled]="operations.busy() || (!!operations.iam && user.status !== 'ACTIVE')"
             (click)="sendReset(user)"
           >
             <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -221,38 +225,40 @@
         }
       </ng-template>
     </mat-menu>
-  } @else {
+  } @else if (ready()) {
     <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
   }
-  <div class="platform-pagination">
-    <p role="status">
-      {{
-        'platform.range'
-          | translate
-            : {
-                start: visibleUsers().length ? offset() + 1 : 0,
-                end: offset() + visibleUsers().length,
-                total: filtered().length,
-              }
-      }}
-    </p>
-    <div class="row-actions">
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="pageIndex() === 0"
-        (click)="page.set(pageIndex() - 1)"
-      >
-        {{ 'platform.previous' | translate }}
-      </button>
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="pageIndex() === lastPage()"
-        (click)="page.set(pageIndex() + 1)"
-      >
-        {{ 'platform.next' | translate }}
-      </button>
+  @if (ready()) {
+    <div class="platform-pagination">
+      <p role="status">
+        {{
+          'platform.range'
+            | translate
+              : {
+                  start: visibleUsers().length ? offset() + 1 : 0,
+                  end: offset() + visibleUsers().length,
+                  total: total(),
+                }
+        }}
+      </p>
+      <div class="row-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="pageIndex() === 0"
+          (click)="page.set(pageIndex() - 1)"
+        >
+          {{ 'platform.previous' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="pageIndex() === lastPage()"
+          (click)="page.set(pageIndex() + 1)"
+        >
+          {{ 'platform.next' | translate }}
+        </button>
+      </div>
     </div>
-  </div>
+  }
 </section>
