@@ -2,6 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 export type ErrorContext = 'login' | 'register' | 'reset' | 'alert' | 'subscription';
 
+export function hasProblemDetail(error: unknown, detail: string): boolean {
+  return error instanceof HttpErrorResponse && error.error?.detail === detail;
+}
+
+export function sessionCheckUnavailable(error: HttpErrorResponse): boolean {
+  return (
+    error.status === 503 &&
+    hasProblemDetail(error, 'The session cannot be checked right now. Try again in a moment.')
+  );
+}
+
 export function errorKey(error: unknown, context?: ErrorContext): string {
   if (!(error instanceof HttpErrorResponse)) return 'errors.unexpected';
 
@@ -13,6 +24,14 @@ export function errorKey(error: unknown, context?: ErrorContext): string {
     case 401:
       return context === 'login' ? 'errors.credentials' : 'errors.sessionExpired';
     case 403:
+      if (context === 'login') {
+        if (hasProblemDetail(error, 'This account is suspended. Contact the support of Rumi.')) {
+          return 'errors.accountSuspended';
+        }
+        if (hasProblemDetail(error, 'The access of this account has ended.')) {
+          return 'errors.supportExpired';
+        }
+      }
       return 'errors.forbidden';
     case 404:
       return context === 'alert' ? 'alerts.notFound' : 'errors.notFound';

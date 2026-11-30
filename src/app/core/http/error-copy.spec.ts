@@ -25,6 +25,15 @@ describe('gateway errors', () => {
     expect(errorKey(new HttpErrorResponse({ status: 410 }))).toBe('errors.expired');
   });
 
+  it.each([
+    [401, 'The credentials are invalid.', 'errors.credentials'],
+    [403, 'This account is suspended. Contact the support of Rumi.', 'errors.accountSuspended'],
+    [403, 'The access of this account has ended.', 'errors.supportExpired'],
+    [403, 'Another forbidden operation.', 'errors.forbidden'],
+  ])('distinguishes sign-in failures for HTTP %s with %s', (status, detail, expected) => {
+    expect(errorKey(new HttpErrorResponse({ status, error: { detail } }), 'login')).toBe(expected);
+  });
+
   it('parses both Retry-After formats on 503', () => {
     const unavailable = (value: string) =>
       new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'Retry-After': value }) });

@@ -108,7 +108,12 @@
         @if (working()) {
           <mat-spinner [diameter]="18" [attr.aria-label]="'common.loading' | translate" />
         }
-        {{ 'auth.' + mode + '.action' | translate }}
+        {{
+          (error() === 'errors.unavailable' || error() === 'errors.retryAfter'
+            ? 'common.retry'
+            : 'auth.' + mode + '.action'
+          ) | translate
+        }}
       </button>
     </form>
   }

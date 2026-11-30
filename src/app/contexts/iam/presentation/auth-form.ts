@@ -82,7 +82,11 @@ export class AuthForm {
       ? (tokenFromFragment(this.route.snapshot.fragment) ??
         (this.useMocks ? this.route.snapshot.queryParamMap.get('token') : null))
       : null;
-  protected readonly error = signal('');
+  protected readonly error = signal(
+    this.mode === 'login' && this.router.currentNavigation()?.extras.state?.['sessionClosed']
+      ? 'errors.sessionExpired'
+      : '',
+  );
   protected readonly errorParams = signal<Record<string, number>>({});
   protected readonly working = signal(false);
   protected readonly passwordVisible = signal(false);
