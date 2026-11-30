@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { defer, delay, of } from 'rxjs';
+import { defer, delay, map, of } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
 import { DemoRecords } from '../../../core/config/demo-records';
 import { gatewayError } from '../../../core/http/gateway';
-import { isPlatformRole, isRole } from '../../iam/domain/auth';
+import { isPlatformRole } from '../../iam/domain/auth';
+import { SeismicGateway } from '../../seismic/application/seismic-gateway';
+import { platformSummary } from '../domain/platform-summary';
 import { PlatformGateway } from '../application/platform-gateway';
 import { buildDemoSms, gsm7Length, pdfError, smsLimit } from '../domain/communications';
 import {
@@ -11,29 +13,158 @@ import {
   PlatformCommand,
   PlatformSnapshot,
   PlatformUser,
-  smsAudience,
+  AuditFilters,
+  maxSupportAccessMs,
+  PlatformSection,
+  SmsPreview,
+  SmsTemplateRequest,
   WriteAuthorization,
 } from '../domain/platform';
-import { canWritePlatform, requiresConfirmation } from '../domain/platform-permissions';
+import {
+  canWritePlatform,
+  requiresConfirmation,
+  validPlatformReason,
+} from '../domain/platform-permissions';
 import { platformDemoData } from './platform-demo-data';
 
 const stateKey = 'platform-t10';
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^\+[1-9][0-9]{7,14}$/;
+const auditPageSize = 20;
 
 @Injectable({ providedIn: 'root' })
 export class MockPlatformGateway extends PlatformGateway {
   private readonly records = inject(DemoRecords);
   private readonly sessions = inject(SessionStore);
   private readonly seed = platformDemoData();
-  readonly available = true;
+  private readonly seismic = inject(SeismicGateway, { optional: true });
+  private readonly previews = new Map<string, { preview: SmsPreview; ownerId: string }>();
+  readonly demo = true;
 
-  override snapshot() {
+  override snapshot(section: PlatformSection = 'users') {
     return defer(() => {
       const state = this.state();
       this.actor(state);
-      return of(state);
+      return of(
+        section === 'overview' || section === 'subscriptions'
+          ? { ...state, summary: platformSummary(state) }
+          : state,
+      );
     }).pipe(delay(160));
+  }
+
+  override user(id: string) {
+    return defer(() => {
+      const state = this.state();
+      this.actor(state);
+      const user = state.users.find((row) => row.id === id);
+      if (!user) throw gatewayError(404);
+      return of(user);
+    });
+  }
+
+  override building(id: string) {
+    return defer(() => {
+      const state = this.state();
+      this.actor(state);
+      const building = state.buildings.find((row) => row.id === id);
+      if (!building) throw gatewayError(404);
+      return of({
+        ...building,
+        administratorName: state.users.find((user) => user.id === building.administratorId)?.name,
+        residentCount: state.users.filter(
+          (user) => user.role === 'RESIDENT' && user.buildingIds.includes(id),
+        ).length,
+        subscription: state.subscriptions.find((item) => item.buildingId === id) ?? null,
+      });
+    });
+  }
+
+  override audit({ actorId, subjectUserId, timelineUserId, types, from, to, page }: AuditFilters) {
+    return defer(() => {
+      const state = this.state();
+      this.actor(state);
+      const selectedTypes = types?.split(',') ?? [];
+      const items = state.audit
+        .filter(
+          (entry) =>
+            (!actorId || entry.actorId === actorId) &&
+            (!subjectUserId || (entry.subjectUserId ?? entry.targetId) === subjectUserId) &&
+            (!timelineUserId || (entry.subjectUserId ?? entry.targetId) === timelineUserId) &&
+            (!selectedTypes.length || selectedTypes.includes(entry.action)) &&
+            (!from || Date.parse(entry.occurredAt) >= Date.parse(from)) &&
+            (!to || Date.parse(entry.occurredAt) <= Date.parse(to)),
+        )
+        .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+      const start = page * auditPageSize;
+      return of({
+        items: items.slice(start, start + auditPageSize),
+        total: items.length,
+        hasNext: start + auditPageSize < items.length,
+      });
+    });
+  }
+
+  override previewSms(request: SmsTemplateRequest) {
+    return defer(() => {
+      const actor = this.actor(this.state());
+      if (!canWritePlatform(actor.role, 'sendSms')) throw gatewayError(403);
+      const event =
+        request.template === 'LATEST_EARTHQUAKE' ? (this.seismic?.latest() ?? of(null)) : of(null);
+
+      return event.pipe(
+        map((latest) => {
+          const state = this.state();
+          if (this.actor(state).userId !== actor.userId) throw gatewayError(403);
+          const date = (value: string) =>
+            new Intl.DateTimeFormat('es-PE', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+              hourCycle: 'h23',
+              timeZone: 'America/Lima',
+            })
+              .format(new Date(value))
+              .replace(/\s/g, ' ');
+          let body: string;
+          switch (request.template) {
+            case 'LATEST_EARTHQUAKE':
+              if (!latest) throw gatewayError(404);
+              body =
+                'Ultimo sismo ' +
+                date(latest.occurredAt) +
+                ' (Lima), magnitud ' +
+                latest.magnitude +
+                '.';
+              break;
+            case 'DRILL_SCHEDULED':
+              if (!(Date.parse(request.params.scheduledAt) > Date.now())) throw gatewayError(400);
+              body = 'Simulacro programado ' + date(request.params.scheduledAt) + ' (Lima).';
+              break;
+            case 'CHANNEL_TEST':
+              body = 'Prueba del canal de SMS de emergencia.';
+              break;
+            default:
+              throw gatewayError(400);
+          }
+          const text = buildDemoSms(body);
+          const length = gsm7Length(text);
+          if (length === null || length > smsLimit) throw gatewayError(400);
+          const recipients = this.recipientCount(state);
+          const preview: SmsPreview = {
+            previewId: crypto.randomUUID(),
+            text,
+            length,
+            recipients,
+            estimatedCostUsd: Math.round(recipients * 6) / 100,
+            expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+          };
+          for (const [id, entry] of this.previews) {
+            if (Date.parse(entry.preview.expiresAt) <= Date.now()) this.previews.delete(id);
+          }
+          this.previews.set(preview.previewId, { preview, ownerId: actor.userId });
+          return preview;
+        }),
+      );
+    });
   }
 
   override execute(command: PlatformCommand, authorization: WriteAuthorization) {
@@ -42,7 +173,16 @@ export class MockPlatformGateway extends PlatformGateway {
       const actor = this.actor(state);
       if (!canWritePlatform(actor.role, command.type)) throw gatewayError(403);
       const reason = authorization.reason.trim();
-      if (!reason || reason.length > 300) throw gatewayError(400);
+      if (!validPlatformReason(reason)) throw gatewayError(400);
+      if (
+        requiresConfirmation(command.type) &&
+        (!authorization.confirm ||
+          !('targetId' in command) ||
+          authorization.confirmTarget !== command.targetId)
+      ) {
+        throw gatewayError(400);
+      }
+      if (command.type === 'sendSms' && authorization.confirm !== true) throw gatewayError(400);
       if (
         command.type === 'sendEmail' &&
         command.attachment &&
@@ -57,7 +197,18 @@ export class MockPlatformGateway extends PlatformGateway {
       if (writer.userId !== actor.userId || !canWritePlatform(writer.role, command.type)) {
         throw gatewayError(403);
       }
-      const affected = this.apply(current, command, authorization.confirmation, writer.userId);
+      const campaign =
+        command.type === 'sendSms'
+          ? this.campaign(command.previewId, writer.userId, current)
+          : undefined;
+      const affected =
+        command.type === 'sendSms'
+          ? { targetId: campaign?.campaignId ?? null, target: null }
+          : this.apply(current, command, writer.userId);
+      const subjectUserId =
+        affected.targetId && current.users.some((user) => user.id === affected.targetId)
+          ? affected.targetId
+          : null;
       const event: AuditEntry = {
         id: crypto.randomUUID(),
         actorId: writer.userId,
@@ -65,30 +216,38 @@ export class MockPlatformGateway extends PlatformGateway {
         actorRole: writer.role,
         action: command.type,
         ...affected,
+        subjectUserId,
         reason,
         occurredAt: new Date().toISOString(),
       };
       this.records.write(stateKey, { ...current, audit: [event, ...current.audit] });
+      return campaign;
     });
   }
 
   private apply(
     state: PlatformSnapshot,
-    command: PlatformCommand,
-    confirmation: string,
+    command: Exclude<PlatformCommand, { type: 'sendSms' }>,
     actorId: string,
   ) {
     switch (command.type) {
       case 'createUser':
       case 'createSupport': {
         const email = command.email.trim().toLowerCase();
-        const name = command.name.trim();
+        const name = command.fullName.trim();
         if (!name || !emailPattern.test(email)) throw gatewayError(400);
         if (state.users.some((user) => user.email === email)) throw gatewayError(409);
-        const expiresAt = command.type === 'createSupport' ? command.expiresAt : null;
-        if (command.type === 'createSupport' && !(Date.parse(command.expiresAt) > Date.now()))
+        const expiresAt = command.type === 'createSupport' ? command.accessExpiresAt : null;
+        if (command.type === 'createSupport') {
+          const duration = Date.parse(command.accessExpiresAt) - Date.now();
+          if (!(duration > 0 && duration <= maxSupportAccessMs)) throw gatewayError(400);
+        }
+        if (
+          command.type === 'createUser' &&
+          command.role !== 'ADMINISTRATOR' &&
+          command.role !== 'RESIDENT'
+        )
           throw gatewayError(400);
-        if (command.type === 'createUser' && !isRole(command.role)) throw gatewayError(400);
         const user: PlatformUser = {
           id: crypto.randomUUID(),
           name,
@@ -104,17 +263,6 @@ export class MockPlatformGateway extends PlatformGateway {
         };
         state.users.push(user);
         return { targetId: user.id, target: email };
-      }
-      case 'sendSms': {
-        const count = gsm7Length(buildDemoSms(command.body));
-        if (
-          !command.body.trim() ||
-          count === null ||
-          count > smsLimit ||
-          !smsAudience(state).length
-        )
-          throw gatewayError(400);
-        return { targetId: null, target: null };
       }
       case 'editSubscription': {
         const subscription = state.subscriptions.find((item) => item.id === command.targetId);
@@ -138,7 +286,6 @@ export class MockPlatformGateway extends PlatformGateway {
       case 'changeAdministrator': {
         const building = state.buildings.find((item) => item.id === command.targetId);
         if (!building) throw gatewayError(404);
-        this.confirm(command, confirmation, building.name);
         if (command.type === 'changeAdministrator') {
           const admin = state.users.find((user) => user.id === command.administratorId);
           if (!admin || admin.role !== 'ADMINISTRATOR' || admin.status !== 'ACTIVE')
@@ -154,7 +301,7 @@ export class MockPlatformGateway extends PlatformGateway {
         return { targetId: building.id, target: building.name };
       }
       default:
-        return this.applyUser(state, command, confirmation, actorId);
+        return this.applyUser(state, command, actorId);
     }
   }
 
@@ -172,40 +319,36 @@ export class MockPlatformGateway extends PlatformGateway {
           | 'anonymize'
           | 'sendReset'
           | 'sendInvite'
-          | 'sendEmail';
+          | 'sendEmail'
+          | 'removePhone';
       }
     >,
-    confirmation: string,
     actorId: string,
   ) {
     const user = state.users.find((item) => item.id === command.targetId);
     if (!user || user.status === 'ANONYMIZED') throw gatewayError(404);
-    this.confirm(command, confirmation, user.email);
     if (user.id === actorId && requiresConfirmation(command.type)) throw gatewayError(409);
     switch (command.type) {
       case 'editUser':
-        if (!command.name.trim() || (command.phone && !phonePattern.test(command.phone)))
-          throw gatewayError(400);
-        user.name = command.name.trim();
-        user.phone = command.phone;
+        if (!command.fullName.trim()) throw gatewayError(400);
+        user.name = command.fullName.trim();
+        break;
+      case 'removePhone':
+        user.phone = '';
+        user.smsConsent = false;
         break;
       case 'changeRole':
-        if (!isRole(command.role)) throw gatewayError(400);
+        if (command.role !== 'ADMINISTRATOR' && command.role !== 'RESIDENT')
+          throw gatewayError(400);
         if (
+          isPlatformRole(user.role) ||
           user.id === actorId ||
           (command.role !== 'ADMINISTRATOR' &&
             state.buildings.some((building) => building.administratorId === user.id))
         ) {
           throw gatewayError(409);
         }
-        if (
-          command.role === 'PLATFORM_SUPPORT' &&
-          !(Date.parse(command.expiresAt ?? '') > Date.now())
-        ) {
-          throw gatewayError(400);
-        }
         user.role = command.role;
-        user.supportExpiresAt = command.role === 'PLATFORM_SUPPORT' ? command.expiresAt : null;
         break;
       case 'suspendUser':
       case 'reactivateUser':
@@ -240,9 +383,19 @@ export class MockPlatformGateway extends PlatformGateway {
     return { targetId: user.id, target: user.email || null };
   }
 
-  private confirm(command: PlatformCommand, confirmation: string, expected: string): void {
-    if (requiresConfirmation(command.type) && confirmation.trim() !== expected)
-      throw gatewayError(400);
+  private recipientCount(state: PlatformSnapshot): number {
+    return state.users.filter((user) => user.status === 'ACTIVE' && user.smsConsent).length;
+  }
+
+  private campaign(id: string, ownerId: string, state: PlatformSnapshot) {
+    const quote = this.previews.get(id);
+    if (!quote || quote.ownerId !== ownerId || Date.parse(quote.preview.expiresAt) <= Date.now()) {
+      throw gatewayError(404);
+    }
+    const recipients = this.recipientCount(state);
+    if (!recipients || recipients !== quote.preview.recipients) throw gatewayError(409);
+    this.previews.delete(id);
+    return { campaignId: crypto.randomUUID(), recipients };
   }
 
   private actor(state: PlatformSnapshot) {

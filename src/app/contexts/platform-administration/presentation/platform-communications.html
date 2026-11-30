@@ -17,7 +17,9 @@
       {{ 'platform.sms.title' | translate }}
     </button>
   </div>
-  <p class="muted">{{ 'platform.communicationDemo' | translate }}</p>
+  @if (operations.demo) {
+    <p class="muted">{{ 'platform.communicationDemo' | translate }}</p>
+  }
   @if (mode() === 'email') {
     <div class="communication-grid">
       <div class="stack">
@@ -106,54 +108,75 @@
     <div class="communication-grid">
       <div class="stack">
         <h2>{{ 'platform.sms.compose' | translate }}</h2>
-        <div class="row-actions">
-          <button
-            mat-stroked-button
-            type="button"
-            [disabled]="latest.running()"
-            (click)="latestTemplate()"
-          >
-            {{ 'platform.sms.event' | translate }}
-          </button>
-        </div>
+        <p class="status-note">{{ 'platform.sms.templatePolicy' | translate }}</p>
         <label class="platform-field">
-          <span>{{ 'platform.sms.message' | translate }}</span>
-          <textarea
-            #body
-            rows="5"
-            [value]="sms()"
-            (input)="editSms(body)"
-            aria-describedby="sms-hint sms-counter"
-          ></textarea>
+          <span>{{ 'platform.sms.template' | translate }}</span>
+          <select
+            #templateField
+            [value]="template()"
+            (change)="changeTemplate(templateField.value)"
+          >
+            @for (item of templates; track item) {
+              <option [value]="item">{{ 'platform.sms.templates.' + item | translate }}</option>
+            }
+          </select>
         </label>
-        <p id="sms-hint" class="muted">{{ 'platform.sms.hint' | translate }}</p>
-        <p id="sms-counter" role="status">{{ smsLength() }} / {{ smsLimit }} GSM-7</p>
-        @if (smsFeedback() || latest.failure()) {
-          <p role="alert" class="inline-feedback">
-            {{ smsFeedback() || latest.failure() | translate }}
-          </p>
+        @if (template() === 'DRILL_SCHEDULED') {
+          <label class="platform-field">
+            <span>{{ 'platform.sms.drillAt' | translate }}</span>
+            <input
+              #drill
+              type="datetime-local"
+              [min]="minimumDrill()"
+              [value]="drillAt()"
+              (input)="changeDrill(drill.value)"
+            />
+          </label>
         }
-        <dl class="platform-definition">
-          <dt>{{ 'platform.sms.recipients' | translate }}</dt>
-          <dd>{{ audience() }}</dd>
-          <dt>{{ 'platform.sms.cost' | translate }}</dt>
-          <dd>{{ estimate() | currency: 'PEN' : 'S/ ' : '1.2-2' : locale() }}</dd>
-        </dl>
+        @if (previewRequest.failure()) {
+          <p role="alert" class="inline-feedback">{{ previewRequest.failure() | translate }}</p>
+        }
         <rumi-platform-control
           action="sendSms"
           label="platform.sms.review"
-          [inactive]="!sms().trim() || !audience()"
+          [inactive]="
+            previewRequest.running() ||
+            (template() === 'DRILL_SCHEDULED' && (!drillAt() || drillAt() < minimumDrill()))
+          "
           (invoke)="reviewSms()"
         />
       </div>
-      <aside class="platform-preview stack" aria-live="polite">
-        <h3>{{ 'platform.preview' | translate }}</h3>
-        <p class="message-body">{{ smsText() }}</p>
-        @if (smsPreview()) {
-          <p>{{ 'platform.sms.confirmRecipients' | translate: { total: audience() } }}</p>
-          <rumi-platform-control action="sendSms" (invoke)="sendSms()" />
-        }
-      </aside>
+      @if (quote(); as preview) {
+        <aside class="platform-preview stack" aria-live="polite">
+          <h3>{{ 'platform.preview' | translate }}</h3>
+          <p class="message-body">{{ preview.text }}</p>
+          <p>{{ preview.length }} / {{ smsLimit }} GSM-7</p>
+          <dl class="platform-definition">
+            <dt>{{ 'platform.sms.recipients' | translate }}</dt>
+            <dd>{{ preview.recipients }}</dd>
+            <dt>{{ 'platform.sms.costUsd' | translate }}</dt>
+            <dd>{{ preview.estimatedCostUsd | currency: 'USD' : 'USD ' : '1.2-2' : locale() }}</dd>
+            <dt>{{ 'platform.end' | translate }}</dt>
+            <dd><rumi-lima-time [value]="preview.expiresAt" /></dd>
+          </dl>
+          @if (operations.campaign(); as result) {
+            <p role="status">
+              {{
+                'platform.sms.accepted'
+                  | translate: { id: result.campaignId, total: result.recipients }
+              }}
+            </p>
+          } @else if (quoteExpired()) {
+            <p role="status">{{ 'platform.sms.expired' | translate }}</p>
+          } @else {
+            <rumi-platform-control
+              action="sendSms"
+              [inactive]="!preview.recipients"
+              (invoke)="sendSms()"
+            />
+          }
+        </aside>
+      }
     </div>
   }
 </section>

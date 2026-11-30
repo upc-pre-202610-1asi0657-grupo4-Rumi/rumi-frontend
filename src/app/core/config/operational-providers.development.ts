@@ -47,7 +47,7 @@ import {
   MockMaintenanceGateway,
   MockFileUpload,
 } from '../../contexts/maintenance/infrastructure/mock-maintenance-gateway';
-import { PendingPlatformGateway } from '../../contexts/platform-administration/infrastructure/pending-platform-gateway';
+import { HttpPlatformGateway } from '../../contexts/platform-administration/infrastructure/http-platform-gateway';
 import { MockPlatformGateway } from '../../contexts/platform-administration/infrastructure/mock-platform-gateway';
 
 export const operationalProviders: Provider[] = [
@@ -73,7 +73,7 @@ export const operationalProviders: Provider[] = [
   { provide: FileUpload, useExisting: environment.useMocks ? MockFileUpload : PendingFileUpload },
   {
     provide: PlatformGateway,
-    useExisting: environment.useMocks ? MockPlatformGateway : PendingPlatformGateway,
+    useExisting: environment.useMocks ? MockPlatformGateway : HttpPlatformGateway,
   },
   {
     provide: BuildingGateway,

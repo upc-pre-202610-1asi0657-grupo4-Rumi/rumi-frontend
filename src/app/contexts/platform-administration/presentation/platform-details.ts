@@ -2,9 +2,13 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { map, Observable } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { loadResource } from '../../../core/http/resource';
+import { DataState } from '../../../shared/presentation/data-state';
+import { PlatformGateway } from '../application/platform-gateway';
 import { Languages } from '../../../core/i18n/language';
-import { Role, roles } from '../../iam/domain/auth';
+import { isPlatformRole, RegistrationRole } from '../../iam/domain/auth';
 import { PlatformBuilding, PlatformUser } from '../domain/platform';
 import { PlatformControl } from './platform-control';
 import { PlatformOperations } from './platform-operations';
@@ -17,10 +21,11 @@ interface DetailsData {
 
 @Component({
   selector: 'rumi-platform-details',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, PlatformControl, TranslatePipe],
+  imports: [DataState, DatePipe, MatButtonModule, MatDialogModule, PlatformControl, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ title() || ('platform.detailsActions' | translate) }}</h2>
     <mat-dialog-content class="platform-detail-body">
+      <rumi-data-state [state]="details.state()" (retry)="details.reload()" />
       @if (user(); as account) {
         <p>
           <span class="platform-tag" [attr.data-status]="account.status">{{
@@ -64,8 +69,13 @@ interface DetailsData {
           <div class="row-actions">
             <rumi-platform-control action="editUser" (invoke)="edit(account)" />
             <rumi-platform-control
+              action="removePhone"
+              [inactive]="!account.phone"
+              (invoke)="userAction('removePhone', account)"
+            />
+            <rumi-platform-control
               action="changeRole"
-              [inactive]="account.id === data.operations.actorId()"
+              [inactive]="isPlatformRole(account.role) || account.id === data.operations.actorId()"
               (invoke)="changeRole(account)"
             />
             <rumi-platform-control action="sendReset" (invoke)="userAction('sendReset', account)" />
@@ -114,7 +124,22 @@ interface DetailsData {
           <dt>{{ 'platform.sensors' | translate }}</dt>
           <dd>{{ property.sensorCount }}</dd>
           <dt>{{ 'platform.subscription' | translate }}</dt>
-          <dd>{{ plan() ? ('billing.plan.' + plan() | translate) : '—' }}</dd>
+          <dd>
+            @if (property.subscription; as subscription) {
+              {{ 'billing.plan.' + subscription.plan | translate }} ·
+              {{ 'billing.status.' + subscription.status | translate }}
+              @if (subscription.expiresAt) {
+                <time [attr.datetime]="subscription.expiresAt">
+                  ·
+                  {{
+                    subscription.expiresAt | date: 'dd/MM/yyyy' : '-0500' : language.locale()
+                  }}</time
+                >
+              }
+            } @else {
+              —
+            }
+          </dd>
         </dl>
         <h3>{{ 'platform.actions' | translate }}</h3>
         <div class="row-actions">
@@ -153,16 +178,21 @@ export class PlatformDetails {
   protected readonly data = inject<DetailsData>(MAT_DIALOG_DATA);
   protected readonly language = inject(Languages);
   private readonly snapshot = this.data.operations.snapshot;
-  protected readonly user = computed(() =>
-    this.data.kind === 'user'
-      ? this.snapshot()?.users.find((item) => item.id === this.data.id)
-      : undefined,
+  private readonly api = inject(PlatformGateway);
+  protected readonly isPlatformRole = isPlatformRole;
+  protected readonly details = loadResource(
+    this.data.operations.revision,
+    (): Observable<{ user: PlatformUser | null; building: PlatformBuilding | null }> =>
+      this.data.kind === 'building'
+        ? this.api.building(this.data.id).pipe(map((building) => ({ building, user: null })))
+        : this.api.user(this.data.id).pipe(map((user) => ({ user, building: null }))),
   );
-  protected readonly building = computed(() =>
-    this.data.kind === 'building'
-      ? this.snapshot()?.buildings.find((item) => item.id === this.data.id)
-      : undefined,
-  );
+  private readonly record = computed(() => {
+    const state = this.details.state();
+    return state.status === 'ready' ? state.data : null;
+  });
+  protected readonly user = computed(() => this.record()?.user);
+  protected readonly building = computed(() => this.record()?.building);
   protected readonly title = computed(() => this.user()?.name ?? this.building()?.name ?? '');
   protected readonly assignedBuildings = computed(() =>
     this.snapshot()
@@ -177,18 +207,11 @@ export class PlatformDetails {
   );
   protected readonly administrator = computed(
     () =>
+      this.building()?.administratorName ||
       this.snapshot()?.users.find((item) => item.id === this.building()?.administratorId)?.name ||
       '—',
   );
-  protected readonly residentCount = computed(
-    () =>
-      this.snapshot()?.users.filter(
-        (item) => item.role === 'RESIDENT' && item.buildingIds.includes(this.data.id),
-      ).length ?? 0,
-  );
-  protected readonly plan = computed(
-    () => this.snapshot()?.subscriptions.find((item) => item.buildingId === this.data.id)?.plan,
-  );
+  protected readonly residentCount = computed(() => this.building()?.residentCount ?? '—');
 
   protected edit(user: PlatformUser): void {
     this.data.operations.write(
@@ -196,22 +219,11 @@ export class PlatformDetails {
       (values) => ({
         type: 'editUser',
         targetId: user.id,
-        name: values['name'],
-        phone: values['phone'].trim(),
+        fullName: values['name'],
       }),
       {
         target: user.email,
-        fields: [
-          { name: 'name', label: 'platform.name', value: user.name },
-          {
-            name: 'phone',
-            label: 'platform.phone',
-            type: 'tel',
-            value: user.phone,
-            required: false,
-            pattern: /^\+[1-9][0-9]{7,14}$/,
-          },
-        ],
+        fields: [{ name: 'name', label: 'platform.name', value: user.name }],
       },
     );
   }
@@ -222,8 +234,7 @@ export class PlatformDetails {
       (values) => ({
         type: 'changeRole',
         targetId: user.id,
-        role: values['role'] as Role,
-        expiresAt: values['end'] ? new Date(values['end'] + 'T23:59:59-05:00').toISOString() : null,
+        role: values['role'] as RegistrationRole,
       }),
       {
         target: user.email,
@@ -232,20 +243,11 @@ export class PlatformDetails {
             name: 'role',
             label: 'platform.userType',
             value: user.role,
-            options: roles.map((role) => ({
+            options: ['ADMINISTRATOR', 'RESIDENT'].map((role) => ({
               value: role,
               label: 'platform.role.' + role,
               translate: true,
             })),
-          },
-          {
-            name: 'end',
-            label: 'platform.supportExpiry',
-            type: 'date',
-            required: false,
-            value: user.supportExpiresAt
-              ? new Date(Date.parse(user.supportExpiresAt) - 18_000_000).toISOString().slice(0, 10)
-              : '',
           },
         ],
       },
@@ -259,7 +261,8 @@ export class PlatformDetails {
       | 'revokeSessions'
       | 'anonymize'
       | 'sendReset'
-      | 'sendInvite',
+      | 'sendInvite'
+      | 'removePhone',
     user: PlatformUser,
   ): void {
     const confirmation =
@@ -269,6 +272,7 @@ export class PlatformDetails {
     this.data.operations.write(type, () => ({ type, targetId: user.id }), {
       target: user.email,
       confirmation,
+      guidance: type === 'removePhone' ? 'platform.removePhonePolicy' : undefined,
     });
   }
 
@@ -279,6 +283,7 @@ export class PlatformDetails {
     this.data.operations.write(type, () => ({ type, targetId: building.id }), {
       target: type === 'suspendBuilding' ? undefined : building.name,
       confirmation: type === 'suspendBuilding' ? building.name : undefined,
+      guidance: type === 'suspendBuilding' ? 'platform.suspensionPolicy' : undefined,
     });
   }
 
@@ -292,6 +297,7 @@ export class PlatformDetails {
       }),
       {
         target: building.name,
+        confirmation: building.name,
         fields: [
           {
             name: 'administrator',

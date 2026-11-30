@@ -6,12 +6,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { map, timer } from 'rxjs';
 import { Languages } from '../../../core/i18n/language';
 import {
+  maxSupportAccessMs,
   PlatformBuilding,
   PlatformSubscription,
   subscriptionStatuses,
   SubscriptionStatus,
 } from '../domain/platform';
 import { PlatformControl } from './platform-control';
+import { fromLimaDateTime, limaDateTime } from './platform-dates';
 import { PlatformDetails } from './platform-details';
 import { PlatformOperations } from './platform-operations';
 
@@ -52,20 +54,34 @@ export class PlatformRecords {
     const state = this.snapshot();
     return (state?.buildings ?? []).map((building) => ({
       ...building,
-      administrator: state?.users.find((user) => user.id === building.administratorId)?.name || '—',
+      administrator:
+        building.administratorName ||
+        state?.users.find((user) => user.id === building.administratorId)?.name ||
+        '—',
       residents:
+        building.residentCount ??
         state?.users.filter(
           (user) => user.role === 'RESIDENT' && user.buildingIds.includes(building.id),
-        ).length ?? 0,
-      plan: state?.subscriptions.find((subscription) => subscription.buildingId === building.id)
-        ?.plan,
+        ).length ??
+        0,
+      plan:
+        building.subscription?.plan ??
+        state?.subscriptions.find((subscription) => subscription.buildingId === building.id)?.plan,
     }));
   });
-  protected readonly totals = computed(() => ({
-    active: this.subscriptions().filter((item) => item.status === 'ACTIVE').length,
-    due: this.subscriptions().filter((item) => dueSoon(item, this.now())).length,
-    pending: this.subscriptions().filter((item) => item.status === 'PENDING_PAYMENT').length,
-  }));
+  protected readonly totals = computed(() => {
+    const summary = this.snapshot()?.summary?.subscriptions;
+    return {
+      active:
+        summary?.active ?? this.subscriptions().filter((item) => item.status === 'ACTIVE').length,
+      due:
+        summary?.expiring ??
+        this.subscriptions().filter((item) => dueSoon(item, this.now())).length,
+      pending:
+        summary?.pending ??
+        this.subscriptions().filter((item) => item.status === 'PENDING_PAYMENT').length,
+    };
+  });
   protected readonly visibleSubscriptions = computed(() =>
     this.subscriptions().filter((item) => {
       const filter = this.display();
@@ -156,15 +172,21 @@ export class PlatformRecords {
       'createSupport',
       (values) => ({
         type: 'createSupport',
-        name: values['name'],
+        fullName: values['name'],
         email: values['email'],
-        expiresAt: dateAtLima(values['end'], true) ?? '',
+        accessExpiresAt: fromLimaDateTime(values['end']),
       }),
       {
         fields: [
           { name: 'name', label: 'platform.name' },
           { name: 'email', label: 'auth.email', type: 'email' },
-          { name: 'end', label: 'platform.end', type: 'date' },
+          {
+            name: 'end',
+            label: 'platform.supportExpiry',
+            type: 'datetime-local',
+            min: limaDateTime(Date.now() + 60_000),
+            max: limaDateTime(Date.now() + maxSupportAccessMs),
+          },
         ],
       },
     );

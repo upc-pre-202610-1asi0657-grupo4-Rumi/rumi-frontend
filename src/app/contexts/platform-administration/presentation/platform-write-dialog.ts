@@ -12,12 +12,18 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
-import { WriteAuthorization } from '../domain/platform';
+import {
+  platformReasonMax,
+  platformReasonMin,
+  validPlatformReason,
+} from '../domain/platform-permissions';
 
 export interface WriteField {
   name: string;
   label: string;
-  type?: 'email' | 'date' | 'tel';
+  type?: 'email' | 'date' | 'datetime-local';
+  min?: string;
+  max?: string;
   value?: string;
   required?: boolean;
   options?: { value: string; label: string; translate?: boolean }[];
@@ -30,9 +36,11 @@ export interface WriteDialogData {
   target?: string;
   confirmation?: string;
   preview?: string;
+  guidance?: string;
 }
 
-export interface WriteDialogResult extends WriteAuthorization {
+export interface WriteDialogResult {
+  reason: string;
   values: Record<string, string>;
 }
 
@@ -62,6 +70,9 @@ const nonblank = (control: { value: string }): ValidationErrors | null =>
         @if (data.preview) {
           <p class="status-note" style="white-space: pre-wrap">{{ data.preview }}</p>
         }
+        @if (data.guidance) {
+          <p class="status-note">{{ data.guidance | translate }}</p>
+        }
         @for (field of data.fields; track field.name) {
           <mat-form-field appearance="outline" class="full-field">
             <mat-label>{{ field.label | translate }}</mat-label>
@@ -74,7 +85,13 @@ const nonblank = (control: { value: string }): ValidationErrors | null =>
                 }
               </mat-select>
             } @else {
-              <input matInput [type]="field.type ?? 'text'" [formControlName]="field.name" />
+              <input
+                matInput
+                [type]="field.type ?? 'text'"
+                [formControlName]="field.name"
+                [attr.min]="field.min ?? null"
+                [attr.max]="field.max ?? null"
+              />
             }
             <mat-error>{{ 'platform.invalidField' | translate }}</mat-error>
           </mat-form-field>
@@ -82,8 +99,19 @@ const nonblank = (control: { value: string }): ValidationErrors | null =>
         <p class="muted">{{ 'platform.auditNotice' | translate }}</p>
         <mat-form-field appearance="outline" class="full-field">
           <mat-label>{{ 'common.reason' | translate }}</mat-label>
-          <textarea matInput formControlName="reason" rows="3" maxlength="300" required></textarea>
-          <mat-error>{{ 'platform.requiredReason' | translate }}</mat-error>
+          <textarea
+            matInput
+            formControlName="reason"
+            rows="3"
+            [attr.maxlength]="reasonMax"
+            required
+          ></textarea>
+          <mat-hint>{{
+            'platform.reasonLength' | translate: { min: reasonMin, max: reasonMax }
+          }}</mat-hint>
+          <mat-error>{{
+            'platform.requiredReason' | translate: { min: reasonMin, max: reasonMax }
+          }}</mat-error>
         </mat-form-field>
         @if (data.confirmation; as expected) {
           <p>
@@ -109,6 +137,8 @@ export class PlatformWriteDialog {
   protected readonly data = inject<WriteDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<PlatformWriteDialog, WriteDialogResult>>(MatDialogRef);
   protected readonly form = new FormRecord<FormControl<string>>({});
+  protected readonly reasonMin = platformReasonMin;
+  protected readonly reasonMax = platformReasonMax;
 
   constructor() {
     for (const field of this.data.fields) {
@@ -116,6 +146,10 @@ export class PlatformWriteDialog {
         ...(field.required === false ? [] : [nonblank]),
         ...(field.type === 'email' ? [Validators.email] : []),
         ...(field.pattern ? [Validators.pattern(field.pattern)] : []),
+        (control: { value: string }) =>
+          (field.min && control.value < field.min) || (field.max && control.value > field.max)
+            ? { range: true }
+            : null,
       ];
       this.form.addControl(
         field.name,
@@ -124,7 +158,10 @@ export class PlatformWriteDialog {
     }
     this.form.addControl(
       'reason',
-      new FormControl('', { nonNullable: true, validators: [nonblank, Validators.maxLength(300)] }),
+      new FormControl('', {
+        nonNullable: true,
+        validators: [(control) => (validPlatformReason(control.value) ? null : { length: true })],
+      }),
     );
     const expected = this.data.confirmation;
     this.form.addControl(
@@ -143,7 +180,7 @@ export class PlatformWriteDialog {
       this.form.markAllAsTouched();
       return;
     }
-    const { reason, confirmation, ...values } = this.form.getRawValue();
-    this.ref.close({ reason: reason.trim(), confirmation: confirmation.trim(), values });
+    const { reason, ...values } = this.form.getRawValue();
+    this.ref.close({ reason: reason.trim(), values });
   }
 }

@@ -1,4 +1,4 @@
-import { Role } from '../../iam/domain/auth';
+import { RegistrationRole, Role } from '../../iam/domain/auth';
 
 export const subscriptionStatuses = ['ACTIVE', 'PENDING_PAYMENT', 'EXPIRED', 'CANCELLED'] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
@@ -9,7 +9,7 @@ export interface PlatformUser {
   email: string;
   phone: string;
   role: Role;
-  status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'ANONYMIZED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'ANONYMIZED' | 'EXPIRED';
   buildingIds: string[];
   createdAt: string;
   lastAccessAt: string | null;
@@ -25,6 +25,9 @@ export interface PlatformBuilding {
   status: 'ACTIVE' | 'SUSPENDED';
   administratorId: string;
   sensorCount: number;
+  residentCount?: number;
+  administratorName?: string;
+  subscription?: PlatformSubscription | null;
 }
 
 export interface PlatformSubscription {
@@ -39,10 +42,10 @@ export interface PlatformSubscription {
 }
 
 export type PlatformCommand =
-  | { type: 'createUser'; name: string; email: string; role: Exclude<Role, 'PLATFORM_SUPPORT'> }
-  | { type: 'createSupport'; name: string; email: string; expiresAt: string }
-  | { type: 'editUser'; targetId: string; name: string; phone: string }
-  | { type: 'changeRole'; targetId: string; role: Role; expiresAt: string | null }
+  | { type: 'createUser'; fullName: string; email: string; role: RegistrationRole }
+  | { type: 'createSupport'; fullName: string; email: string; accessExpiresAt: string }
+  | { type: 'editUser'; targetId: string; fullName: string }
+  | { type: 'changeRole'; targetId: string; role: RegistrationRole }
   | {
       type:
         | 'suspendUser'
@@ -50,7 +53,8 @@ export type PlatformCommand =
         | 'revokeSessions'
         | 'anonymize'
         | 'sendReset'
-        | 'sendInvite';
+        | 'sendInvite'
+        | 'removePhone';
       targetId: string;
     }
   | {
@@ -63,32 +67,94 @@ export type PlatformCommand =
   | { type: 'suspendBuilding' | 'reactivateBuilding'; targetId: string }
   | { type: 'changeAdministrator'; targetId: string; administratorId: string }
   | { type: 'sendEmail'; targetId: string; subject: string; body: string; attachment: File | null }
-  | { type: 'sendSms'; body: string };
+  | { type: 'sendSms'; previewId: string };
 
 export type PlatformAction = PlatformCommand['type'];
 
 export interface WriteAuthorization {
   reason: string;
-  confirmation: string;
+  confirm?: true;
+  confirmTarget?: string;
 }
 
 export interface AuditEntry {
   id: string;
-  actorId: string;
+  actorId: string | null;
   actor: string;
-  actorRole: 'PLATFORM_ADMIN' | 'PLATFORM_SUPPORT';
-  action: PlatformAction;
+  actorRole: 'PLATFORM_ADMIN' | 'PLATFORM_SUPPORT' | null;
+  action: string;
+  subjectUserId?: string | null;
   targetId: string | null;
   target: string | null;
-  reason: string;
+  reason: string | null;
   occurredAt: string;
 }
 
-export function smsAudience(state: PlatformSnapshot): PlatformUser[] {
-  return state.users.filter((user) => user.status === 'ACTIVE' && user.smsConsent);
+export const platformSections = [
+  'overview',
+  'users',
+  'subscriptions',
+  'buildings',
+  'audit',
+  'communications',
+  'support',
+] as const;
+export type PlatformSection = (typeof platformSections)[number];
+
+export interface PlatformSummary {
+  users: {
+    total: number;
+    byRole: Partial<Record<Role, number>>;
+    byStatus: Partial<Record<PlatformUser['status'], number>>;
+    signupsByMonth: { month: string; count: number }[];
+  };
+  buildings: { total: number };
+  subscriptions: { active: number; expiring: number; pending: number; revenueThisMonth: number };
+}
+
+export interface AuditFilters {
+  actorId?: string;
+  subjectUserId?: string;
+  timelineUserId?: string;
+  types?: string;
+  from?: string;
+  to?: string;
+  page: number;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  hasNext: boolean;
+}
+
+export const smsTemplates = ['LATEST_EARTHQUAKE', 'DRILL_SCHEDULED', 'CHANNEL_TEST'] as const;
+export type SmsTemplateRequest =
+  | { template: 'LATEST_EARTHQUAKE' | 'CHANNEL_TEST' }
+  | { template: 'DRILL_SCHEDULED'; params: { scheduledAt: string } };
+
+export interface SmsPreview {
+  previewId: string;
+  text: string;
+  length: number;
+  recipients: number;
+  estimatedCostUsd: number;
+  expiresAt: string;
+}
+
+export interface SmsCampaign {
+  campaignId: string;
+  recipients: number;
+}
+
+export const maxSupportAccessMs = 90 * 86_400_000;
+
+export function emptyPlatformSnapshot(): PlatformSnapshot {
+  return { buildings: [], users: [], subscriptions: [], revenue: [], audit: [] };
 }
 
 export interface PlatformSnapshot {
+  summary?: PlatformSummary;
   buildings: PlatformBuilding[];
   users: PlatformUser[];
   subscriptions: PlatformSubscription[];

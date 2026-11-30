@@ -1,35 +1,39 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { map, timer } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Languages } from '../../../core/i18n/language';
 import { actionState } from '../../../core/http/resource';
-import { SeismicGateway } from '../../seismic/application/seismic-gateway';
-import {
-  buildDemoSms,
-  gsm7Length,
-  pdfError,
-  smsDemoUnitCost,
-  smsLimit,
-} from '../domain/communications';
-import { smsAudience } from '../domain/platform';
+import { LimaTime } from '../../../shared/presentation/lima-time';
+import { PlatformGateway } from '../application/platform-gateway';
+import { pdfError, smsLimit } from '../domain/communications';
+import { SmsPreview, smsTemplates, SmsTemplateRequest } from '../domain/platform';
+import { fromLimaDateTime, limaDateTime } from './platform-dates';
 import { PlatformControl } from './platform-control';
 import { searchText } from './platform-directory';
 import { PlatformOperations } from './platform-operations';
 
 @Component({
   selector: 'rumi-platform-communications',
-  imports: [CurrencyPipe, MatButtonModule, PlatformControl, ReactiveFormsModule, TranslatePipe],
+  imports: [
+    CurrencyPipe,
+    LimaTime,
+    MatButtonModule,
+    PlatformControl,
+    ReactiveFormsModule,
+    TranslatePipe,
+  ],
   templateUrl: './platform-communications.html',
 })
 export class PlatformCommunications {
   protected readonly operations = inject(PlatformOperations);
   protected readonly locale = inject(Languages).locale;
   private readonly translate = inject(TranslateService);
-  private readonly seismic = inject(SeismicGateway);
-  protected readonly latest = actionState();
+  private readonly api = inject(PlatformGateway);
+  protected readonly previewRequest = actionState();
   protected readonly mode = signal<'email' | 'sms'>('email');
   protected readonly emailQuery = signal('');
   protected readonly attachment = signal<File | null>(null);
@@ -48,17 +52,18 @@ export class PlatformCommunications {
       (user) => user.email && searchText(user.name + ' ' + user.email).includes(search),
     );
   });
-  protected readonly sms = signal('');
-  protected readonly smsFeedback = signal('');
-  protected readonly smsPreview = signal(false);
-  protected readonly smsText = computed(() => buildDemoSms(this.sms()));
-  protected readonly smsLength = computed(() => gsm7Length(this.smsText()) ?? 0);
+  protected readonly templates = smsTemplates;
+  protected readonly template = signal<SmsTemplateRequest['template']>('LATEST_EARTHQUAKE');
+  protected readonly drillAt = signal('');
+  protected readonly quote = signal<SmsPreview | null>(null);
   protected readonly smsLimit = smsLimit;
-  protected readonly audience = computed(() => {
-    const state = this.operations.snapshot();
-    return state ? smsAudience(state).length : 0;
+  private readonly now = toSignal(timer(0, 1000).pipe(map(() => Date.now())), {
+    initialValue: Date.now(),
   });
-  protected readonly estimate = computed(() => this.audience() * smsDemoUnitCost);
+  protected readonly minimumDrill = computed(() => limaDateTime(this.now() + 60_000));
+  protected readonly quoteExpired = computed(
+    () => Date.parse(this.quote()?.expiresAt ?? '') <= this.now(),
+  );
 
   constructor() {
     this.email.valueChanges
@@ -133,63 +138,42 @@ export class PlatformCommunications {
     );
   }
 
-  protected editSms(input: HTMLTextAreaElement): void {
-    if (!this.setSms(input.value)) input.value = this.sms();
+  protected changeTemplate(template: string): void {
+    const selected = smsTemplates.find((item) => item === template);
+    if (!selected) return;
+    this.template.set(selected);
+    this.quote.set(null);
   }
 
-  protected latestTemplate(): void {
-    this.smsFeedback.set('');
-    this.latest.run(
-      () => this.seismic.latest(),
-      (event) => {
-        if (!event) {
-          this.smsFeedback.set('platform.sms.noEvent');
-          return;
-        }
-        const date = new DatePipe('en-US').transform(event.occurredAt, 'dd/MM HH:mm', '-0500');
-        const location = (event.department ?? event.region ?? 'Peru')
-          .normalize('NFD')
-          .replace(/\p{M}/gu, '')
-          .replace(/[^A-Za-z0-9 ,.-]/g, '')
-          .slice(0, 48);
-        const text = this.translate.instant('platform.sms.eventText', {
-          date,
-          magnitude: event.magnitude,
-          location,
-        });
-        this.setSms(text);
+  protected changeDrill(value: string): void {
+    this.drillAt.set(value);
+    this.quote.set(null);
+  }
+
+  protected reviewSms(): void {
+    if (!this.operations.allowed('sendSms') || this.previewRequest.running()) return;
+    const template = this.template();
+    const drillAt = this.drillAt();
+    const request: SmsTemplateRequest =
+      template === 'DRILL_SCHEDULED'
+        ? { template, params: { scheduledAt: fromLimaDateTime(drillAt) } }
+        : { template };
+    this.quote.set(null);
+    this.operations.campaign.set(null);
+    this.previewRequest.run(
+      () => this.api.previewSms(request),
+      (quote) => {
+        if (template === this.template() && drillAt === this.drillAt()) this.quote.set(quote);
       },
     );
   }
 
-  protected reviewSms(): void {
-    if (this.operations.allowed('sendSms') && this.sms().trim() && this.audience())
-      this.smsPreview.set(true);
-  }
-
   protected sendSms(): void {
-    if (!this.smsPreview() || !this.sms().trim() || !this.audience()) return;
-    const body = this.sms();
-    const summary = this.translate.instant('platform.sms.confirmRecipients', {
-      total: this.audience(),
+    const quote = this.quote();
+    if (!quote || this.quoteExpired() || !quote.recipients || this.operations.campaign()) return;
+    this.operations.write('sendSms', () => ({ type: 'sendSms', previewId: quote.previewId }), {
+      target: this.translate.instant('platform.sms.confirmRecipients', { total: quote.recipients }),
+      preview: quote.text,
     });
-    this.operations.write('sendSms', () => ({ type: 'sendSms', body }), {
-      target: summary,
-      preview: this.smsText(),
-    });
-  }
-
-  private setSms(text: string): boolean {
-    this.smsPreview.set(false);
-    const size = gsm7Length(buildDemoSms(text));
-    if (gsm7Length(text) === null || size === null || size > smsLimit) {
-      this.smsFeedback.set(
-        size !== null && size > smsLimit ? 'platform.sms.tooLong' : 'platform.sms.characters',
-      );
-      return false;
-    }
-    this.smsFeedback.set('');
-    this.sms.set(text);
-    return true;
   }
 }

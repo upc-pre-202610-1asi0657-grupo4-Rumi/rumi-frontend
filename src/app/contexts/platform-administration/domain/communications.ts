@@ -7,7 +7,6 @@ const prohibited = /[ñÑ]|\p{M}/u;
 export const smsLimit = 160;
 export const smsFooter = 'Rumi no es alerta oficial';
 export const smsDemoPrefix = '[PRUEBA]';
-export const smsDemoUnitCost = 0.18;
 
 export function gsm7Length(text: string): number | null {
   let length = 0;

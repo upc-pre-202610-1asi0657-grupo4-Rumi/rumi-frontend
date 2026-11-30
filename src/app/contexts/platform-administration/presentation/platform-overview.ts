@@ -6,10 +6,7 @@ import type { Chart } from 'chart.js';
 import { Languages } from '../../../core/i18n/language';
 import { roles } from '../../iam/domain/auth';
 import { PlatformOperations } from './platform-operations';
-import { dueSoon } from './platform-records';
 
-const limaMonth = (date: Date): string =>
-  new Date(date.valueOf() - 18_000_000).toISOString().slice(0, 7);
 const panels = ['users', 'subscriptions', 'buildings', 'audit', 'communications'] as const;
 
 @Component({
@@ -85,6 +82,15 @@ const panels = ['users', 'subscriptions', 'buildings', 'audit', 'communications'
           </dl>
         </section>
         <section class="surface-card">
+          <h2>{{ 'platform.statusSummary' | translate }}</h2>
+          <dl class="platform-definition role-totals">
+            @for (status of userStatuses(); track status.key) {
+              <dt>{{ 'platform.status.' + status.key | translate }}</dt>
+              <dd>{{ status.count }}</dd>
+            }
+          </dl>
+        </section>
+        <section class="surface-card">
           <h2>{{ 'platform.quickLinks' | translate }}</h2>
           <div class="platform-quick-links">
             @for (panel of panels; track panel) {
@@ -99,50 +105,26 @@ const panels = ['users', 'subscriptions', 'buildings', 'audit', 'communications'
   `,
 })
 export class PlatformOverview {
-  protected readonly snapshot = inject(PlatformOperations).snapshot;
+  private readonly snapshot = inject(PlatformOperations).snapshot;
+  protected readonly summary = computed(() => this.snapshot()?.summary);
   protected readonly locale = inject(Languages).locale;
   protected readonly panels = panels;
   private readonly translate = inject(TranslateService);
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('graph');
-  protected readonly totalUsers = computed(
-    () => this.snapshot()?.users.filter((user) => user.status !== 'ANONYMIZED').length ?? 0,
-  );
+  protected readonly totalUsers = computed(() => this.summary()?.users.total ?? 0);
   protected readonly roleCounts = computed(() =>
     roles.map((value) => ({
       value,
-      count:
-        this.snapshot()?.users.filter((user) => user.status !== 'ANONYMIZED' && user.role === value)
-          .length ?? 0,
+      count: this.summary()?.users.byRole[value] ?? 0,
     })),
   );
-  protected readonly active = computed(
-    () => this.snapshot()?.subscriptions.filter((record) => record.status === 'ACTIVE').length ?? 0,
+  protected readonly userStatuses = computed(() =>
+    Object.entries(this.summary()?.users.byStatus ?? {}).map(([key, count]) => ({ key, count })),
   );
-  protected readonly due = computed(
-    () =>
-      this.snapshot()?.subscriptions.filter((record) => dueSoon(record, Date.now())).length ?? 0,
-  );
-  protected readonly revenue = computed(() => {
-    const month = limaMonth(new Date());
-    return (
-      this.snapshot()
-        ?.revenue.filter((item) => limaMonth(new Date(item.paidAt)) === month)
-        .reduce((total, item) => total + item.amount, 0) ?? 0
-    );
-  });
-  protected readonly months = computed(() => {
-    const month = new Date(limaMonth(new Date()) + '-01T00:00:00Z');
-    const users = this.snapshot()?.users ?? [];
-    return Array.from({ length: 6 }, (_, index) => {
-      const key = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() - 5 + index, 1))
-        .toISOString()
-        .slice(0, 7);
-      return {
-        month: key,
-        count: users.filter((user) => limaMonth(new Date(user.createdAt)) === key).length,
-      };
-    });
-  });
+  protected readonly active = computed(() => this.summary()?.subscriptions.active ?? 0);
+  protected readonly due = computed(() => this.summary()?.subscriptions.expiring ?? 0);
+  protected readonly revenue = computed(() => this.summary()?.subscriptions.revenueThisMonth ?? 0);
+  protected readonly months = computed(() => this.summary()?.users.signupsByMonth ?? []);
 
   constructor() {
     effect((cleanup) => {

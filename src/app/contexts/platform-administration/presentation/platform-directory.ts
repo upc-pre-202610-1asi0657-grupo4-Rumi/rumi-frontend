@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Languages } from '../../../core/i18n/language';
-import { Role, roles } from '../../iam/domain/auth';
+import { RegistrationRole, roles } from '../../iam/domain/auth';
 import { PlatformUser } from '../domain/platform';
 import { PlatformControl } from './platform-control';
 import { PlatformDetails } from './platform-details';
@@ -164,9 +164,9 @@ export class PlatformDirectory {
       'createUser',
       (values) => ({
         type: 'createUser',
-        name: values['name'],
+        fullName: values['name'],
         email: values['email'],
-        role: values['role'] as Exclude<Role, 'PLATFORM_SUPPORT'>,
+        role: values['role'] as RegistrationRole,
       }),
       {
         fields: [
@@ -176,13 +176,11 @@ export class PlatformDirectory {
             name: 'role',
             label: 'platform.userType',
             value: 'RESIDENT',
-            options: roles
-              .filter((role) => role !== 'PLATFORM_SUPPORT')
-              .map((role) => ({
-                value: role,
-                label: 'platform.role.' + role,
-                translate: true,
-              })),
+            options: ['ADMINISTRATOR', 'RESIDENT'].map((role) => ({
+              value: role,
+              label: 'platform.role.' + role,
+              translate: true,
+            })),
           },
         ],
       },
