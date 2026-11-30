@@ -1,0 +1,222 @@
+.directory-card {
+  container-type: inline-size;
+}
+
+.directory-table-frame {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+}
+
+.user-directory {
+  th,
+  td {
+    padding-inline: 0.5rem;
+    text-align: center;
+    overflow-wrap: break-word;
+  }
+
+  th[aria-sort] {
+    background: var(--tint);
+  }
+
+  tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .user-email {
+    min-inline-size: 12.25rem;
+    max-inline-size: 15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .user-status {
+    min-inline-size: 5rem;
+  }
+
+  .platform-tag {
+    overflow-wrap: normal;
+  }
+
+  .user-actions {
+    inline-size: 5rem;
+    min-inline-size: 4.6rem;
+    white-space: nowrap;
+  }
+
+  .table-link {
+    text-align: center;
+  }
+
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.user-row {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-within,
+  &:has(.directory-action[aria-expanded='true']) {
+    background: var(--surface);
+  }
+}
+
+.table-sort {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+
+  span {
+    font-size: 0.9em;
+  }
+}
+
+.directory-action {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--white);
+  color: var(--primary);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--tint);
+    border-color: var(--control);
+  }
+
+  svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+
+.directory-menu-item {
+  padding-block: 0.6rem;
+  line-height: 1.4;
+
+  svg {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin-inline-end: 0.75rem;
+  }
+}
+
+.directory-action svg,
+.directory-menu-item svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.directory-menu-revoke {
+  border-block-start: 1px solid var(--edge);
+}
+
+.mobile-sort {
+  display: none;
+}
+
+@container (max-width: 52rem) {
+  .mobile-sort {
+    display: grid;
+  }
+
+  .directory-table-frame {
+    border: 0;
+    overflow: visible;
+  }
+
+  .user-directory,
+  .user-directory tbody {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .user-directory {
+    thead,
+    .user-secondary {
+      display: none;
+    }
+
+    tbody tr,
+    tbody tr:last-child {
+      display: grid;
+      grid-template:
+        'name name action' auto
+        'email email action' auto
+        'type status status' auto / minmax(0, max-content) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.35rem 0.6rem;
+      padding: 0.65rem;
+      border: 1px solid var(--edge);
+      border-radius: 0.65rem;
+    }
+
+    th,
+    td {
+      padding: 0;
+      text-align: start;
+    }
+
+    .user-name {
+      grid-area: name;
+      min-inline-size: 0;
+    }
+
+    .user-name .table-link {
+      min-height: 1.5rem;
+      padding-block: 0;
+      text-align: start;
+    }
+
+    .user-email {
+      grid-area: email;
+      min-inline-size: 0;
+      max-inline-size: none;
+    }
+
+    .user-type {
+      grid-area: type;
+    }
+
+    .user-status {
+      grid-area: status;
+      min-inline-size: 0;
+    }
+
+    .user-actions {
+      grid-area: action;
+      inline-size: auto;
+      min-inline-size: 0;
+    }
+  }
+
+  .directory-action {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}

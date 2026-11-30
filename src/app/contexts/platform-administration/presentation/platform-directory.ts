@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, Injector, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Languages } from '../../../core/i18n/language';
 import { RegistrationRole, roles } from '../../iam/domain/auth';
@@ -34,7 +36,15 @@ export function buildingNames(user: PlatformUser, names: ReadonlyMap<string, str
 
 @Component({
   selector: 'rumi-platform-directory',
-  imports: [DatePipe, MatButtonModule, PlatformControl, TranslatePipe],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatMenuModule,
+    MatTooltipModule,
+    PlatformControl,
+    TranslatePipe,
+  ],
+  styleUrl: './platform-directory.scss',
   templateUrl: './platform-directory.html',
 })
 export class PlatformDirectory {
@@ -142,7 +152,7 @@ export class PlatformDirectory {
   }
 
   protected openRow(event: Event, user: PlatformUser): void {
-    if (event.target instanceof Element && !event.target.closest('button, .user-menu'))
+    if (event.target instanceof Element && !event.target.closest('button, .user-actions'))
       this.openUser(user);
   }
 
@@ -156,6 +166,28 @@ export class PlatformDirectory {
       maxHeight: '100dvh',
       position: { right: '0', top: '0' },
       panelClass: 'platform-detail-panel',
+    });
+  }
+
+  protected sendReset(user: PlatformUser): void {
+    this.operations.write('sendReset', () => ({ type: 'sendReset', targetId: user.id }), {
+      target: user.email,
+    });
+  }
+
+  protected revocationDisabled(user: PlatformUser): boolean {
+    return (
+      this.operations.busy() ||
+      user.id === this.operations.actorId() ||
+      !this.operations.allowed('revokeSessions')
+    );
+  }
+
+  protected revokeSessions(user: PlatformUser): void {
+    if (this.revocationDisabled(user)) return;
+    this.operations.write('revokeSessions', () => ({ type: 'revokeSessions', targetId: user.id }), {
+      target: user.email,
+      confirmation: user.email,
     });
   }
 

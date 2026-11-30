@@ -53,7 +53,7 @@
   </div>
 
   @if (visibleUsers().length) {
-    <div class="platform-table-scroll">
+    <div class="platform-table-scroll directory-table-frame">
       <table
         class="platform-table user-directory"
         role="table"
@@ -102,9 +102,7 @@
                 }}</span>
               </button>
             </th>
-            <th scope="col">
-              <span class="sr-only">{{ 'platform.actions' | translate }}</span>
-            </th>
+            <th scope="col" class="user-actions">{{ 'platform.actions' | translate }}</th>
           </tr>
         </thead>
         <tbody role="rowgroup">
@@ -125,12 +123,17 @@
                   {{ user.name || ('platform.status.ANONYMIZED' | translate) }}
                 </button>
               </th>
-              <td role="cell" class="user-email">{{ user.email || '—' }}</td>
-              <td role="cell">
+              <td role="cell" class="user-email">
+                @let domainStart = user.email.lastIndexOf('@') + 1;
+                {{ user.email.slice(0, domainStart) }}<wbr />{{
+                  user.email.slice(domainStart) || '—'
+                }}
+              </td>
+              <td role="cell" class="user-type">
                 <span class="platform-tag">{{ 'platform.role.' + user.role | translate }}</span>
               </td>
               <td role="cell" class="user-secondary">{{ buildingsFor(user) || '—' }}</td>
-              <td role="cell">
+              <td role="cell" class="user-status">
                 <span class="platform-tag" [attr.data-status]="user.status">{{
                   'platform.status.' + user.status | translate
                 }}</span>
@@ -155,52 +158,69 @@
                   —
                 }
               </td>
-              <td role="cell" class="user-menu">
-                <details>
-                  <summary
-                    [attr.aria-label]="
-                      'platform.actionsFor'
-                        | translate
-                          : { name: user.name || ('platform.status.ANONYMIZED' | translate) }
-                    "
-                  >
-                    ⋯
-                  </summary>
-                  <div class="platform-row-menu">
-                    <button mat-button type="button" (click)="openUser(user)">
-                      {{ 'platform.detailsActions' | translate }}
-                    </button>
-                    @if (user.status !== 'ANONYMIZED') {
-                      <rumi-platform-control
-                        action="sendReset"
-                        (invoke)="
-                          operations.write(
-                            'sendReset',
-                            () => ({ type: 'sendReset', targetId: user.id }),
-                            { target: user.email }
-                          )
-                        "
-                      />
-                      <rumi-platform-control
-                        action="revokeSessions"
-                        [inactive]="user.id === operations.actorId()"
-                        (invoke)="
-                          operations.write(
-                            'revokeSessions',
-                            () => ({ type: 'revokeSessions', targetId: user.id }),
-                            { target: user.email, confirmation: user.email }
-                          )
-                        "
-                      />
-                    }
-                  </div>
-                </details>
+              <td role="cell" class="user-actions">
+                <button
+                  class="directory-action"
+                  type="button"
+                  [matMenuTriggerFor]="userActions"
+                  [matMenuTriggerData]="{ user }"
+                  [attr.aria-label]="
+                    'platform.actionsFor'
+                      | translate: { name: user.name || ('platform.status.ANONYMIZED' | translate) }
+                  "
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="m14.5 5.5 4 4M4 20l4.5-1 11-11a2.83 2.83 0 0 0-4-4l-11 11L4 20Z" />
+                  </svg>
+                </button>
               </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+    <mat-menu #userActions="matMenu" xPosition="before" class="platform-directory-menu">
+      <ng-template matMenuContent let-user="user">
+        <button mat-menu-item class="directory-menu-item" type="button" (click)="openUser(user)">
+          <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="8" r="3" />
+            <path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+          </svg>
+          {{ 'platform.detailsActions' | translate }}
+        </button>
+        @if (user.status !== 'ANONYMIZED') {
+          <button
+            mat-menu-item
+            class="directory-menu-item"
+            type="button"
+            [disabled]="operations.busy()"
+            (click)="sendReset(user)"
+          >
+            <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="15" r="4" />
+              <path d="m11 12 7-7 3 3m-5-1 3 3" />
+            </svg>
+            {{ 'platform.action.sendReset' | translate }}
+          </button>
+          <button
+            mat-menu-item
+            disabledInteractive
+            class="directory-menu-item directory-menu-revoke"
+            type="button"
+            [disabled]="revocationDisabled(user)"
+            [matTooltip]="
+              operations.allowed('revokeSessions') ? '' : ('platform.adminRequired' | translate)
+            "
+            (click)="revokeSessions(user)"
+          >
+            <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M13 5H5v14h8m0-7h7m-3-3 3 3-3 3" />
+            </svg>
+            {{ 'platform.action.revokeSessions' | translate }}
+          </button>
+        }
+      </ng-template>
+    </mat-menu>
   } @else {
     <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
   }

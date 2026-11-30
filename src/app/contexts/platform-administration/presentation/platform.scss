@@ -213,27 +213,7 @@ rumi-platform-overview {
   }
 }
 
-.user-directory th,
-.user-directory td {
-  overflow-wrap: anywhere;
-}
-.user-directory .user-secondary:nth-last-child(-n + 3) {
-  min-width: 5.3rem;
-}
-.user-directory .user-email {
-  max-width: 12rem;
-}
-
-.user-row {
-  cursor: pointer;
-}
-.user-row:hover,
-.user-row:focus-within {
-  background: var(--surface);
-}
-
-.table-link,
-.table-sort {
+.table-link {
   appearance: none;
   color: var(--primary);
   font: inherit;
@@ -250,32 +230,12 @@ rumi-platform-overview {
   text-decoration: underline;
 }
 
-.user-menu {
-  cursor: default;
-  summary {
-    display: grid;
-    align-content: center;
-    justify-content: center;
-    min-width: 2rem;
-    min-height: 2rem;
-    list-style: none;
-    color: var(--primary);
-    border: 1px solid var(--edge);
-    border-radius: 0.4rem;
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-}
-
-.platform-row-menu {
-  margin-block-start: 0.45rem;
-  min-width: 10.5rem;
-  display: grid;
-  gap: 0.35rem;
+.platform-directory-menu {
+  --mat-menu-container-color: var(--white);
+  --mat-menu-container-shape: 0.75rem;
+  --mat-menu-item-label-text-size: 0.875rem;
+  inline-size: min(16.5rem, calc(100vw - 2rem));
+  border: 1px solid var(--edge);
 }
 
 .platform-tag {
@@ -315,10 +275,6 @@ rumi-platform-overview {
   border-radius: 0.65rem;
   color: var(--muted);
 }
-.mobile-sort {
-  display: none;
-}
-
 .platform-detail-panel {
   --mat-dialog-container-shape: 0;
 }
@@ -382,49 +338,6 @@ rumi-platform-overview {
 @media (max-width: 70rem) {
   .platform-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 65rem) {
-  .mobile-sort {
-    display: grid;
-  }
-  .user-directory,
-  .user-directory tbody {
-    display: grid;
-    gap: 0.6rem;
-  }
-  .user-directory thead {
-    display: none;
-  }
-  .user-directory .user-secondary {
-    display: none;
-  }
-  .user-directory tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: start;
-    gap: 0.5rem;
-    padding: 0.65rem 0.55rem;
-    border: 1px solid var(--edge);
-    border-radius: 0.65rem;
-  }
-  .user-directory td,
-  .user-directory th {
-    padding: 0;
-  }
-  .user-directory .user-name,
-  .user-directory .user-email {
-    grid-column: 1 / 3;
-    max-width: unset;
-  }
-  .user-directory .user-menu {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-  .user-directory .user-menu:has(details[open]) {
-    grid-column: 1 / -1;
-    grid-row: auto;
   }
 }
 
