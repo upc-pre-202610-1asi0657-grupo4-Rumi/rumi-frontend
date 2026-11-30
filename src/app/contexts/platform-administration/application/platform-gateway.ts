@@ -1,3 +1,4 @@
+import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AuditFilters,
@@ -12,6 +13,10 @@ import {
   SmsTemplateRequest,
   WriteAuthorization,
 } from '../domain/platform';
+
+export const platformIam = new InjectionToken<Pick<PlatformGateway, 'audit' | 'execute'>>(
+  'Platform IAM',
+);
 
 export abstract class PlatformGateway {
   abstract readonly demo: boolean;

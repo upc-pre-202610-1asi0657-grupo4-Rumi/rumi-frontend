@@ -81,7 +81,8 @@ export interface AuditEntry {
   id: string;
   actorId: string | null;
   actor: string;
-  actorRole: 'PLATFORM_ADMIN' | 'PLATFORM_SUPPORT' | null;
+  actorRole: Role | null;
+  source?: string;
   action: string;
   subjectUserId?: string | null;
   targetId: string | null;
@@ -120,6 +121,7 @@ export interface AuditFilters {
   from?: string;
   to?: string;
   page: number;
+  size?: number;
 }
 
 export interface AuditPage {

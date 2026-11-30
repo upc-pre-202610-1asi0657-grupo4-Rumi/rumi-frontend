@@ -5,9 +5,9 @@ import { ActivatedRoute } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { catchError, filter, map, Observable, of, switchMap } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session-store';
-import { errorKey } from '../../../core/http/error-copy';
+import { errorKey, hasProblemDetail } from '../../../core/http/error-copy';
 import { actionState, loadResource } from '../../../core/http/resource';
-import { PlatformGateway } from '../application/platform-gateway';
+import { platformIam, PlatformGateway } from '../application/platform-gateway';
 import {
   PlatformAction,
   PlatformCommand,
@@ -15,6 +15,7 @@ import {
   PlatformSnapshot,
   SmsCampaign,
 } from '../domain/platform';
+import { accountAccessActions, AccountAccessAction, isPlatformId } from '../domain/platform-iam';
 import { canWritePlatform, requiresConfirmation } from '../domain/platform-permissions';
 import {
   PlatformWriteDialog,
@@ -26,6 +27,7 @@ import {
 @Injectable()
 export class PlatformOperations {
   private readonly api = inject(PlatformGateway);
+  readonly iam = inject(platformIam, { optional: true });
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -35,7 +37,7 @@ export class PlatformOperations {
   readonly role = computed(() => this.session()?.role);
   readonly actorId = computed(() => this.session()?.userId);
   private readonly section = inject(ActivatedRoute).snapshot.data['section'] as PlatformSection;
-  readonly demo = this.api.demo;
+  readonly demo = this.api.demo && (this.section !== 'audit' || !this.iam);
   readonly revision = signal(0);
   readonly campaign = signal<SmsCampaign | null>(null);
   readonly data = loadResource(this.actorId, () => this.api.snapshot(this.section));
@@ -53,6 +55,15 @@ export class PlatformOperations {
     return canWritePlatform(this.role(), action);
   }
 
+  writeAccountAccess(action: AccountAccessAction, targetId: string): void {
+    if (!this.iam || !isPlatformId(targetId) || !accountAccessActions.includes(action)) return;
+    this.write(action, () => ({ type: action, targetId }), {
+      target: targetId,
+      confirmation: action === 'suspendUser' ? targetId : undefined,
+      live: true,
+    });
+  }
+
   write(
     action: PlatformAction,
     command: (values: Record<string, string>) => PlatformCommand,
@@ -62,10 +73,12 @@ export class PlatformOperations {
       confirmation?: string;
       preview?: string;
       guidance?: string;
+      live?: boolean;
     } = {},
   ): void {
+    const api = options.live ? this.iam : this.api;
     const actorId = this.actorId();
-    if (!actorId || !this.allowed(action) || this.busy()) return;
+    if (!api || !actorId || !this.allowed(action) || this.busy()) return;
     const data: WriteDialogData = {
       title: 'platform.action.' + action,
       fields: options.fields ?? [],
@@ -87,21 +100,23 @@ export class PlatformOperations {
         const input = command(values);
         if (input.type !== action || actorId !== this.actorId() || !this.allowed(action)) return;
         const authorization =
-          requiresConfirmation(action) && 'targetId' in input
+          requiresConfirmation(action) &&
+          (!options.live || action === 'suspendUser') &&
+          'targetId' in input
             ? { reason, confirm: true as const, confirmTarget: input.targetId }
             : action === 'sendSms'
               ? { reason, confirm: true as const }
               : { reason };
         this.notice.set('');
         this.campaign.set(null);
-        const communication = action === 'sendEmail' || action === 'sendSms';
+        const refreshDemo = !options.live && action !== 'sendEmail' && action !== 'sendSms';
         this.task.run(
           () =>
-            this.api.execute(input, authorization).pipe(
+            api.execute(input, authorization).pipe(
               switchMap((campaign) => {
-                const refresh: Observable<PlatformSnapshot | null> = communication
-                  ? of(null)
-                  : this.api.snapshot(this.section);
+                const refresh: Observable<PlatformSnapshot | null> = refreshDemo
+                  ? this.api.snapshot(this.section)
+                  : of(null);
                 return refresh.pipe(
                   catchError(() => of(null)),
                   map((snapshot) => ({ snapshot, campaign })),
@@ -110,18 +125,27 @@ export class PlatformOperations {
             ),
           ({ snapshot, campaign }) => {
             if (snapshot) this.updates.set({ actorId, snapshot });
-            else if (!communication) {
+            else if (refreshDemo) {
               this.updates.set(null);
               this.data.reload();
             }
             if (campaign) this.campaign.set(campaign);
             this.revision.update((revision) => revision + 1);
-            this.notice.set(this.demo ? 'platform.saved' : 'platform.savedApi');
+            this.notice.set(options.live ? 'platform.savedApi' : 'platform.saved');
           },
-          (error) =>
-            action === 'anonymize' && error instanceof HttpErrorResponse && error.status === 409
-              ? 'platform.changeAdministratorFirst'
-              : errorKey(error),
+          (error) => {
+            if (error instanceof HttpErrorResponse && error.status === 409) {
+              if (action === 'anonymize') return 'platform.changeAdministratorFirst';
+              if (
+                action === 'suspendUser' &&
+                options.live &&
+                (options.target?.toLowerCase() === actorId.toLowerCase() ||
+                  hasProblemDetail(error, 'A platform administrator cannot act on its own account'))
+              )
+                return 'platform.cannotSuspendSelf';
+            }
+            return errorKey(error);
+          },
         );
       });
   }

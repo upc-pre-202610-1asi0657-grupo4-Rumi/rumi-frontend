@@ -20,6 +20,7 @@ import {
   SmsTemplateRequest,
   WriteAuthorization,
 } from '../domain/platform';
+import { isPlatformId, validAuditFilters } from '../domain/platform-iam';
 import { requiresConfirmation, validPlatformReason } from '../domain/platform-permissions';
 
 type Page<T> =
@@ -44,17 +45,24 @@ type BuildingDto = Omit<PlatformBuilding, 'administratorId' | 'subscription'> & 
 type SubscriptionDto = Omit<PlatformSubscription, 'plan'> & {
   planCode: PlatformSubscription['plan'];
 };
-type AuditDto = Partial<Pick<AuditEntry, 'actor' | 'target' | 'targetId' | 'subjectUserId'>> &
-  Omit<
-    AuditEntry,
-    'action' | 'actor' | 'target' | 'targetId' | 'actorRole' | 'actorId' | 'reason'
-  > & {
-    type: string;
-    actorRole: AuditEntry['actorRole'] | null;
-    actorId: string | null;
-    reason: string | null;
-    subjectBuildingId?: string | null;
-  };
+interface AuditDto {
+  id: string;
+  type: string;
+  source: string;
+  occurredAt: string;
+  actorId: string | null;
+  actorRole: AuditEntry['actorRole'];
+  subjectUserId: string | null;
+  subjectBuildingId: string | null;
+  reason: string | null;
+}
+interface AuditPageDto {
+  items: AuditDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
 
 function summarizePage<T>(data: Page<T>, offset: number) {
   if (Array.isArray(data)) return { items: data, total: data.length, hasNext: false };
@@ -185,43 +193,45 @@ export class HttpPlatformGateway extends PlatformGateway {
   }
 
   override audit(filters: AuditFilters): Observable<AuditPage> {
-    const { timelineUserId, actorId, subjectUserId, from, to, types, page } = filters;
+    const { timelineUserId, actorId, subjectUserId, from, to, types, page, size = 20 } = filters;
+    if (
+      !validAuditFilters(filters) ||
+      [timelineUserId, actorId, subjectUserId].some((id) => id && !isPlatformId(id))
+    ) {
+      throw gatewayError(400);
+    }
     const entries = {
       actorId: timelineUserId ? undefined : actorId,
       subjectUserId: timelineUserId ? undefined : subjectUserId,
-      types: types?.split(',').map(auditType).join(','),
       from,
       to,
     };
-    let params = new HttpParams().set('page', page);
+    let params = new HttpParams().set('page', page).set('size', size);
     for (const [key, value] of Object.entries(entries)) {
       if (value) params = params.set(key, value);
     }
+    for (const type of types?.split(',') ?? []) {
+      params = params.append('types', auditType(type));
+    }
     const path = timelineUserId ? '/audit/users/' + encodeURIComponent(timelineUserId) : '/audit';
-    return this.get<Page<AuditDto>>(path, params).pipe(
-      map((response) => {
-        const length = Array.isArray(response)
-          ? response.length
-          : 'items' in response
-            ? response.items.length
-            : response.content.length;
-        const result = summarizePage(response, page * length);
-        return {
-          ...result,
-          items: result.items.map((row) => ({
-            id: row.id,
-            actorRole: row.actorRole,
-            action: auditLabels[row.type] ?? row.type,
-            actorId: row.actorId,
-            actor: row.actor ?? row.actorId ?? '',
-            targetId: row.targetId ?? row.subjectUserId ?? row.subjectBuildingId ?? null,
-            subjectUserId: row.subjectUserId,
-            target: row.target ?? row.subjectUserId ?? row.subjectBuildingId ?? null,
-            reason: row.reason,
-            occurredAt: row.occurredAt,
-          })),
-        };
-      }),
+    return this.get<AuditPageDto>(path, params).pipe(
+      map((response) => ({
+        total: response.totalElements,
+        hasNext: response.page + 1 < response.totalPages,
+        items: response.items.map((row) => ({
+          id: row.id,
+          actorRole: row.actorRole,
+          action: auditLabels[row.type] ?? row.type,
+          actorId: row.actorId,
+          actor: '',
+          source: row.source,
+          targetId: row.subjectUserId ?? row.subjectBuildingId,
+          subjectUserId: row.subjectUserId,
+          target: null,
+          reason: row.reason,
+          occurredAt: row.occurredAt,
+        })),
+      })),
     );
   }
 
@@ -244,6 +254,7 @@ export class HttpPlatformGateway extends PlatformGateway {
       confirmTarget: authorization.confirmTarget,
     };
     if (
+      command.type !== 'revokeSessions' &&
       requiresConfirmation(command.type) &&
       (!confirmed.confirm ||
         !('targetId' in command) ||
@@ -277,7 +288,7 @@ export class HttpPlatformGateway extends PlatformGateway {
       case 'reactivateUser':
         return this.mutate('DELETE', user + '/suspension', { reason });
       case 'revokeSessions':
-        return this.mutate('POST', user + '/session-revocation', confirmed);
+        return this.mutate('POST', user + '/session-revocation', { reason });
       case 'anonymize':
         return this.mutate('POST', user + '/anonymization', confirmed);
       case 'sendReset':

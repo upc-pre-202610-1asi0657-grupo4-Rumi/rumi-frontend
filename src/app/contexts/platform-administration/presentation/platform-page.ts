@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataState } from '../../../shared/presentation/data-state';
+import { PlatformAccountAccess } from './platform-account-access';
 import { PlatformAudit } from './platform-audit';
 import { PlatformCommunications } from './platform-communications';
 import { PlatformDirectory } from './platform-directory';
@@ -14,6 +15,7 @@ import { PlatformRecords } from './platform-records';
   imports: [
     DataState,
     PlatformAudit,
+    PlatformAccountAccess,
     PlatformCommunications,
     PlatformDirectory,
     PlatformOverview,
@@ -51,6 +53,9 @@ import { PlatformRecords } from './platform-records';
             <rumi-platform-overview />
           }
           @case ('users') {
+            @if (operations.iam) {
+              <rumi-platform-account-access />
+            }
             <rumi-platform-directory />
           }
           @case ('audit') {

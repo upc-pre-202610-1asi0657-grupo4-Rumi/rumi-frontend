@@ -111,7 +111,7 @@
     "resetLink": "El enlace de recuperación no es válido o ya venció.",
     "notFound": "El recurso solicitado no está disponible.",
     "expired": "El enlace o la solicitud ya venció.",
-    "unavailable": "El servicio está temporalmente indisponible. Inténtalo más tarde.",
+    "unavailable": "Servicio temporalmente no disponible",
     "retryAfter": "El servicio está temporalmente indisponible. Vuelve a intentar en {{ seconds }} s."
   },
   "status": {
@@ -467,9 +467,9 @@
     "adminRequired": "Requiere Admin Rumi",
     "auditNotice": "Escribe el motivo de la operación. Quedará registrado en la auditoría.",
     "requiredReason": "El motivo debe tener entre {{ min }} y {{ max }} caracteres.",
-    "typeConfirmation": "Para confirmar, escribe exactamente este correo o nombre.",
+    "typeConfirmation": "Para confirmar, escribe el valor indicado.",
     "confirmation": "Confirmación",
-    "confirmMismatch": "El texto debe coincidir con el correo o nombre indicado.",
+    "confirmMismatch": "El texto debe coincidir con el valor indicado.",
     "invalidField": "Revisa el valor ingresado.",
     "saved": "Operación registrada en la demostración.",
     "metrics": "Indicadores de plataforma",
@@ -629,6 +629,30 @@
     "userTimeline": "Línea de tiempo de un usuario",
     "chooseAuditUser": "Selecciona un usuario para consultar su actividad.",
     "auditDateRange": "La fecha inicial debe ser anterior o igual a la final.",
-    "auditSystem": "Sistema"
+    "auditSystem": "Sistema",
+    "invalidUuid": "Ingresa un UUID válido.",
+    "cannotSuspendSelf": "No puedes suspender tu propia cuenta",
+    "liveAccess": {
+      "title": "Acceso de cuentas reales",
+      "description": "Ingresa el UUID de una cuenta de IAM para suspenderla, reactivarla o revocar sus sesiones. El directorio de abajo contiene datos de demostración.",
+      "id": "UUID de la cuenta"
+    },
+    "liveAudit": {
+      "actor": "UUID del actor",
+      "subject": "UUID del usuario",
+      "size": "Eventos por página"
+    },
+    "auditEvent": {
+      "USER_REGISTERED": "Registro de usuario",
+      "USER_SIGNED_IN": "Inicio de sesión",
+      "BUILDING_REGISTERED": "Registro de edificio",
+      "RESIDENT_JOINED_BUILDING": "Residente unido al edificio",
+      "INVITATION_CREATED": "Invitación creada",
+      "SUBSCRIPTION_CHANGED": "Cambio de suscripción",
+      "PAYMENT_RECORDED": "Pago registrado",
+      "ALERT_ACKNOWLEDGED": "Alerta reconocida",
+      "ALERT_RESOLVED": "Alerta resuelta",
+      "unknown": "Evento de auditoría"
+    }
   }
 }

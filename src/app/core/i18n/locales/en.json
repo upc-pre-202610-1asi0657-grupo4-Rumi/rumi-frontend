@@ -111,7 +111,7 @@
     "resetLink": "The password reset link is invalid or expired.",
     "notFound": "The requested resource is unavailable.",
     "expired": "The link or request has expired.",
-    "unavailable": "The service is temporarily unavailable. Try again later.",
+    "unavailable": "Service temporarily unavailable",
     "retryAfter": "The service is temporarily unavailable. Try again in {{ seconds }} s."
   },
   "status": {
@@ -467,9 +467,9 @@
     "adminRequired": "Requires Rumi Admin",
     "auditNotice": "Enter the reason for this action. It will be recorded in the audit log.",
     "requiredReason": "The reason must be {{ min }} to {{ max }} characters.",
-    "typeConfirmation": "To confirm, enter this exact email address or name.",
+    "typeConfirmation": "Type the displayed value to confirm.",
     "confirmation": "Confirmation",
-    "confirmMismatch": "Enter the exact email address or name shown.",
+    "confirmMismatch": "The text must match the displayed value.",
     "invalidField": "Check the value entered.",
     "saved": "Action recorded in the demo.",
     "metrics": "Platform metrics",
@@ -629,6 +629,30 @@
     "userTimeline": "User timeline",
     "chooseAuditUser": "Select a user to view their activity.",
     "auditDateRange": "The start date must be on or before the end date.",
-    "auditSystem": "System"
+    "auditSystem": "System",
+    "invalidUuid": "Enter a valid UUID.",
+    "cannotSuspendSelf": "You cannot suspend your own account",
+    "liveAccess": {
+      "title": "Live account access",
+      "description": "Enter an IAM account UUID to suspend or reactivate the account or revoke its sessions. The directory below contains demo data.",
+      "id": "Account UUID"
+    },
+    "liveAudit": {
+      "actor": "Actor UUID",
+      "subject": "User UUID",
+      "size": "Events per page"
+    },
+    "auditEvent": {
+      "USER_REGISTERED": "User registered",
+      "USER_SIGNED_IN": "Signed in",
+      "BUILDING_REGISTERED": "Building registered",
+      "RESIDENT_JOINED_BUILDING": "Resident joined building",
+      "INVITATION_CREATED": "Invitation created",
+      "SUBSCRIPTION_CHANGED": "Subscription changed",
+      "PAYMENT_RECORDED": "Payment recorded",
+      "ALERT_ACKNOWLEDGED": "Alert acknowledged",
+      "ALERT_RESOLVED": "Alert resolved",
+      "unknown": "Audit event"
+    }
   }
 }

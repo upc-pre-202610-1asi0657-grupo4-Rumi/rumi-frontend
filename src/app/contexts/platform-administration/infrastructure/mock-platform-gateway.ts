@@ -6,7 +6,7 @@ import { gatewayError } from '../../../core/http/gateway';
 import { isPlatformRole } from '../../iam/domain/auth';
 import { SeismicGateway } from '../../seismic/application/seismic-gateway';
 import { platformSummary } from '../domain/platform-summary';
-import { PlatformGateway } from '../application/platform-gateway';
+import { platformIam, PlatformGateway } from '../application/platform-gateway';
 import { buildDemoSms, gsm7Length, pdfError, smsLimit } from '../domain/communications';
 import {
   AuditEntry,
@@ -79,7 +79,16 @@ export class MockPlatformGateway extends PlatformGateway {
     });
   }
 
-  override audit({ actorId, subjectUserId, timelineUserId, types, from, to, page }: AuditFilters) {
+  override audit({
+    actorId,
+    subjectUserId,
+    timelineUserId,
+    types,
+    from,
+    to,
+    page,
+    size = auditPageSize,
+  }: AuditFilters) {
     return defer(() => {
       const state = this.state();
       this.actor(state);
@@ -92,14 +101,14 @@ export class MockPlatformGateway extends PlatformGateway {
             (!timelineUserId || (entry.subjectUserId ?? entry.targetId) === timelineUserId) &&
             (!selectedTypes.length || selectedTypes.includes(entry.action)) &&
             (!from || Date.parse(entry.occurredAt) >= Date.parse(from)) &&
-            (!to || Date.parse(entry.occurredAt) <= Date.parse(to)),
+            (!to || Date.parse(entry.occurredAt) < Date.parse(to)),
         )
         .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
-      const start = page * auditPageSize;
+      const start = page * size;
       return of({
-        items: items.slice(start, start + auditPageSize),
+        items: items.slice(start, start + size),
         total: items.length,
-        hasNext: start + auditPageSize < items.length,
+        hasNext: start + size < items.length,
       });
     });
   }
@@ -398,9 +407,12 @@ export class MockPlatformGateway extends PlatformGateway {
     return { campaignId: crypto.randomUUID(), recipients };
   }
 
+  private readonly liveIam = inject(platformIam, { optional: true });
+
   private actor(state: PlatformSnapshot) {
     const session = this.sessions.current();
     if (!session || !isPlatformRole(session.role)) throw gatewayError(403);
+    if (this.liveIam) return { ...session, role: session.role };
     const actor = state.users.find((user) => user.id === session.userId);
     if (
       !actor ||

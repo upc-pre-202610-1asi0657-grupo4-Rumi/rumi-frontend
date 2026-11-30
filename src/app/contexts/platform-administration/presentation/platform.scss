@@ -286,6 +286,17 @@ rumi-platform-overview {
   --mat-dialog-supporting-text-color: var(--graphite);
 }
 
+.audit-event-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  svg {
+    flex: none;
+    color: var(--teal);
+  }
+}
+
 .platform-timeline {
   padding: 0;
   margin: 0;

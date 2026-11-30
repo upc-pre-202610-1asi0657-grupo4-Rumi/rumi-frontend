@@ -76,7 +76,7 @@ describe('T10 HTTP platform gateway', () => {
       command: { type: 'revokeSessions', targetId: 'target' },
       method: 'POST',
       path: '/users/target/session-revocation',
-      body: confirmed,
+      body: { reason },
     },
     {
       command: { type: 'anonymize', targetId: 'target' },
@@ -158,13 +158,15 @@ describe('T10 HTTP platform gateway', () => {
   });
 
   it('requests general and individual audit with their specific filters', async () => {
+    const subject = '403701de-0f50-44e5-b9e6-57a86d686941';
     const filters = {
       page: 2,
+      size: 50,
       from: '2026-11-01T05:00:00Z',
       to: '2026-12-01T04:59:59Z',
-      types: 'suspendUser',
-      actorId: 'actor',
-      subjectUserId: 'subject',
+      types: 'suspendUser,reactivateUser',
+      actorId: '9c3c46aa-08f1-433b-b9a6-a0cd7524c585',
+      subjectUserId: subject,
     };
     const general = firstValueFrom(api.audit(filters));
     const a = http.expectOne((test) => test.url === prefix + '/audit');
@@ -172,18 +174,54 @@ describe('T10 HTTP platform gateway', () => {
       'actorId',
       'from',
       'page',
+      'size',
       'subjectUserId',
       'to',
       'types',
     ]);
-    expect(a.request.params.get('types')).toBe('PLATFORM_USER_SUSPENDED');
-    a.flush({ items: [], total: 0 });
-    await general;
-    const timeline = firstValueFrom(api.audit({ ...filters, timelineUserId: 'subject' }));
-    const b = http.expectOne((test) => test.url === prefix + '/audit/users/subject');
-    expect(b.request.params.keys().sort()).toEqual(['from', 'page', 'to', 'types']);
-    b.flush({ items: [], total: 0 });
-    await timeline;
+
+    expect(a.request.params.getAll('types')).toEqual([
+      'PLATFORM_USER_SUSPENDED',
+      'PLATFORM_USER_REACTIVATED',
+    ]);
+    expect(a.request.params.get('size')).toBe('50');
+    a.flush({
+      page: 2,
+      size: 50,
+      totalPages: 6,
+      totalElements: 278,
+      items: [
+        {
+          id: 'event-id',
+          type: 'PLATFORM_USER_SUSPENDED',
+          source: 'iam',
+          actorId: filters.actorId,
+          actorRole: 'PLATFORM_ADMIN',
+          subjectUserId: subject,
+          subjectBuildingId: null,
+          occurredAt: filters.from,
+          reason,
+          details: { previousState: 'ACTIVE' },
+        },
+      ],
+    });
+    expect(await general).toMatchObject({
+      total: 278,
+      hasNext: true,
+      items: [{ action: 'suspendUser', reason, subjectUserId: subject }],
+    });
+    const timeline = firstValueFrom(api.audit({ ...filters, timelineUserId: subject }));
+    const b = http.expectOne((test) => test.url === prefix + '/audit/users/' + subject);
+    expect(b.request.params.keys().sort()).toEqual(['from', 'page', 'size', 'to', 'types']);
+    b.flush({ items: [], page: 2, size: 50, totalElements: 0, totalPages: 0 });
+    expect((await timeline).hasNext).toBe(false);
+  });
+
+  it('rejects invalid audit size and date order without a request', () => {
+    const instant = '2026-11-01T05:00:00Z';
+    expect(() => api.audit({ page: 0, size: 101 })).toThrow();
+    expect(() => api.audit({ page: 0, from: instant, to: instant })).toThrow();
+    http.expectNone((request) => request.url.startsWith(prefix + '/audit'));
   });
 
   it('sends the PDF using userId and multipart fields expected by IAM', async () => {
