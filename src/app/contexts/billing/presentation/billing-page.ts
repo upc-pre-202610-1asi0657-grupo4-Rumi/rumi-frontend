@@ -1,6 +1,7 @@
 import { CurrencyPipe, formatDate } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -22,7 +23,7 @@ import { CheckoutActions, paymentFailure } from './checkout-actions';
 @Component({
   selector: 'rumi-billing-page',
   styleUrl: './billing-page.scss',
-  imports: [CurrencyPipe, DataState, LimaTime, MatButtonModule, TranslatePipe],
+  imports: [CurrencyPipe, DataState, LimaTime, MatButtonModule, MatTooltipModule, TranslatePipe],
   template: `
     <section class="portal-page">
       <header class="portal-heading">
@@ -84,18 +85,25 @@ import { CheckoutActions, paymentFailure } from './checkout-actions';
                     >
                       {{ renewTitle | translate }}
                     </button>
-                    @if (changes) {
-                      <button mat-stroked-button type="button" (click)="plansTitle.focus()">
-                        {{ 'billing.changePlan' | translate }}
-                      </button>
-                    }
+                    <button
+                      mat-stroked-button
+                      disabledInteractive
+                      type="button"
+                      [disabled]="!changes"
+                      [matTooltip]="changes ? '' : ('common.comingSoon' | translate)"
+                      (click)="changes && plansTitle.focus()"
+                    >
+                      {{ 'billing.changePlan' | translate }}
+                    </button>
                   }
-                  @if (changes && scheduled?.kind !== 'CANCEL') {
+                  @if (scheduled?.kind !== 'CANCEL') {
                     <button
                       mat-button
                       type="button"
                       class="cancellation-action"
-                      [disabled]="!subscription.expiresAt || task.running()"
+                      disabledInteractive
+                      [disabled]="!changes || !subscription.expiresAt || task.running()"
+                      [matTooltip]="changes ? '' : ('common.comingSoon' | translate)"
                       (click)="scheduleChange(subscription, { kind: 'CANCEL' })"
                     >
                       {{ 'billing.cancelSubscription' | translate }}
@@ -125,9 +133,6 @@ import { CheckoutActions, paymentFailure } from './checkout-actions';
             <h2 id="billing-plans" #plansTitle tabindex="-1">
               {{ 'billing.availablePlans' | translate }}
             </h2>
-            @if (subscription?.status === 'ACTIVE' && !changes) {
-              <p class="muted">{{ 'billing.liveChangeAtExpiry' | translate }}</p>
-            }
             <div class="portal-grid">
               @for (plan of state.data.plans; track plan.id) {
                 @let active =
