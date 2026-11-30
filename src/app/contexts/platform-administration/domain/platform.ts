@@ -1,44 +1,97 @@
-export interface PlatformBuilding {
-  id: string;
-  name: string;
-  status: 'ACTIVE' | 'SUSPENDED';
-  administratorId: string;
-}
+import { Role } from '../../iam/domain/auth';
+
+export const subscriptionStatuses = ['ACTIVE', 'PENDING_PAYMENT', 'EXPIRED', 'CANCELLED'] as const;
+export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
+
 export interface PlatformUser {
   id: string;
   name: string;
-  role: 'ADMINISTRATOR' | 'RESIDENT';
-  status: 'ACTIVE' | 'REVOKED';
+  email: string;
+  phone: string;
+  role: Role;
+  status: 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'ANONYMIZED';
+  buildingIds: string[];
+  createdAt: string;
+  lastAccessAt: string | null;
+  sessionsRevokedAt?: string;
+  supportExpiresAt: string | null;
+  smsConsent: boolean;
 }
+
+export interface PlatformBuilding {
+  id: string;
+  name: string;
+  address: string;
+  status: 'ACTIVE' | 'SUSPENDED';
+  administratorId: string;
+  sensorCount: number;
+}
+
 export interface PlatformSubscription {
   id: string;
   buildingId: string;
   plan: 'ANNUAL' | 'MONTHLY';
-  status: 'ACTIVE' | 'PENDING_PAYMENT';
+  status: SubscriptionStatus;
+  startsAt: string | null;
+  expiresAt: string | null;
+  amount: number;
+  paymentMethod: 'master' | 'visa' | 'yape' | null;
 }
-export type PlatformAction = 'suspend' | 'activate' | 'changeAdmin' | 'revoke' | 'restore';
+
+export type PlatformCommand =
+  | { type: 'createUser'; name: string; email: string; role: Exclude<Role, 'PLATFORM_SUPPORT'> }
+  | { type: 'createSupport'; name: string; email: string; expiresAt: string }
+  | { type: 'editUser'; targetId: string; name: string; phone: string }
+  | { type: 'changeRole'; targetId: string; role: Role; expiresAt: string | null }
+  | {
+      type:
+        | 'suspendUser'
+        | 'reactivateUser'
+        | 'revokeSessions'
+        | 'anonymize'
+        | 'sendReset'
+        | 'sendInvite';
+      targetId: string;
+    }
+  | {
+      type: 'editSubscription';
+      targetId: string;
+      status: SubscriptionStatus;
+      startsAt: string | null;
+      expiresAt: string | null;
+    }
+  | { type: 'suspendBuilding' | 'reactivateBuilding'; targetId: string }
+  | { type: 'changeAdministrator'; targetId: string; administratorId: string }
+  | { type: 'sendEmail'; targetId: string; subject: string; body: string; attachment: File | null }
+  | { type: 'sendSms'; body: string };
+
+export type PlatformAction = PlatformCommand['type'];
+
+export interface WriteAuthorization {
+  reason: string;
+  confirmation: string;
+}
+
 export interface AuditEntry {
   id: string;
+  actorId: string;
   actor: string;
-  action: PlatformAction | 'openSupport' | 'closeSupport';
-  target: string;
+  actorRole: 'PLATFORM_ADMIN' | 'PLATFORM_SUPPORT';
+  action: PlatformAction;
+  targetId: string | null;
+  target: string | null;
   reason: string;
   occurredAt: string;
 }
+
+export function smsAudience(state: PlatformSnapshot): PlatformUser[] {
+  return state.users.filter((user) => user.status === 'ACTIVE' && user.smsConsent);
+}
+
 export interface PlatformSnapshot {
   buildings: PlatformBuilding[];
   users: PlatformUser[];
   subscriptions: PlatformSubscription[];
+  revenue: { paidAt: string; amount: number }[];
   audit: AuditEntry[];
-}
-export interface SupportAccess {
-  buildingId: string;
-  reason: string;
-  expiresAt: string;
-}
-
-export interface SupportSession extends SupportAccess {
-  activeSensors: number;
-  totalSensors: number;
-  openAlerts: number;
 }

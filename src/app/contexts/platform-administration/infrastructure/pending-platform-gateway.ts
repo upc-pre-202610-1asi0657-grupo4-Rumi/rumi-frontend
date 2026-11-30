@@ -6,19 +6,12 @@ import { PlatformGateway } from '../application/platform-gateway';
 @Injectable({ providedIn: 'root' })
 export class PendingPlatformGateway extends PlatformGateway {
   readonly available = false;
+
   override snapshot() {
     return of(null);
   }
-  override support() {
-    return of(null);
-  }
-  override change() {
-    return throwError(() => gatewayError(501));
-  }
-  override openSupport() {
-    return throwError(() => gatewayError(501));
-  }
-  override closeSupport() {
+
+  override execute() {
     return throwError(() => gatewayError(501));
   }
 }
