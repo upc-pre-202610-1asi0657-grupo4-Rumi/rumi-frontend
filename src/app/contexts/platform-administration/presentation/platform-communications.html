@@ -1,0 +1,159 @@
+<section class="surface-card communications-card">
+  <div class="row-actions">
+    <button
+      mat-stroked-button
+      type="button"
+      [attr.aria-pressed]="mode() === 'email'"
+      (click)="mode.set('email')"
+    >
+      {{ 'platform.email.title' | translate }}
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      [attr.aria-pressed]="mode() === 'sms'"
+      (click)="mode.set('sms')"
+    >
+      {{ 'platform.sms.title' | translate }}
+    </button>
+  </div>
+  <p class="muted">{{ 'platform.communicationDemo' | translate }}</p>
+  @if (mode() === 'email') {
+    <div class="communication-grid">
+      <div class="stack">
+        <h2>{{ 'platform.email.compose' | translate }}</h2>
+        <form class="stack" [formGroup]="email" (ngSubmit)="reviewEmail()">
+          <label class="platform-field">
+            <span>{{ 'platform.email.findRecipient' | translate }}</span>
+            <input
+              #search
+              type="search"
+              [value]="emailQuery()"
+              (input)="setEmailQuery(search.value)"
+            />
+          </label>
+          <label class="platform-field">
+            <span>{{ 'platform.email.recipient' | translate }}</span>
+            <select formControlName="recipient" required>
+              <option value="">{{ 'platform.email.chooseRecipient' | translate }}</option>
+              @for (user of recipients(); track user.id) {
+                <option [value]="user.id">{{ user.name }} · {{ user.email }}</option>
+              }
+            </select>
+          </label>
+          @if (!recipients().length) {
+            <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+          }
+          <label class="platform-field"
+            ><span>{{ 'platform.email.subject' | translate }}</span
+            ><input formControlName="subject" type="text" maxlength="150" required
+          /></label>
+          <label class="platform-field"
+            ><span>{{ 'platform.email.body' | translate }}</span
+            ><textarea formControlName="body" rows="7" maxlength="5000" required></textarea>
+          </label>
+          <label class="platform-field"
+            ><span>{{ 'platform.email.attachment' | translate }}</span
+            ><input
+              #file
+              type="file"
+              accept=".pdf,application/pdf"
+              (change)="chooseAttachment(file)"
+          /></label>
+          @if (attachment(); as attached) {
+            <div class="row-actions">
+              <span class="platform-tag">{{ attached.name }}</span>
+              <button mat-button type="button" (click)="removeAttachment(file)">
+                {{ 'platform.email.remove' | translate }}
+              </button>
+            </div>
+          }
+          @if (fileError()) {
+            <p role="alert" class="inline-feedback">{{ fileError() | translate }}</p>
+            <button mat-button type="button" (click)="removeAttachment(file)">
+              {{ 'platform.email.remove' | translate }}
+            </button>
+          }
+          @if (
+            email.touched &&
+            (email.invalid ||
+              !email.controls.subject.value.trim() ||
+              !email.controls.body.value.trim())
+          ) {
+            <p role="status" class="muted">{{ 'platform.email.complete' | translate }}</p>
+          }
+          <div>
+            <button mat-flat-button type="submit" [disabled]="fileChecking()">
+              {{ 'platform.preview' | translate }}
+            </button>
+          </div>
+        </form>
+      </div>
+      @if (emailPreview()) {
+        <aside class="platform-preview stack" aria-live="polite">
+          <h3>{{ 'platform.preview' | translate }}</h3>
+          <p>{{ 'platform.email.recipient' | translate }} · {{ emailRecipient() }}</p>
+          <strong>{{ email.controls.subject.value }}</strong>
+          <p class="message-body">{{ email.controls.body.value }}</p>
+          @if (attachment(); as attached) {
+            <p class="platform-tag">{{ attached.name }}</p>
+          }
+          <rumi-platform-control action="sendEmail" (invoke)="sendEmail()" />
+        </aside>
+      }
+    </div>
+  } @else {
+    <div class="communication-grid">
+      <div class="stack">
+        <h2>{{ 'platform.sms.compose' | translate }}</h2>
+        <div class="row-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="latest.running()"
+            (click)="latestTemplate()"
+          >
+            {{ 'platform.sms.event' | translate }}
+          </button>
+        </div>
+        <label class="platform-field">
+          <span>{{ 'platform.sms.message' | translate }}</span>
+          <textarea
+            #body
+            rows="5"
+            [value]="sms()"
+            (input)="editSms(body)"
+            aria-describedby="sms-hint sms-counter"
+          ></textarea>
+        </label>
+        <p id="sms-hint" class="muted">{{ 'platform.sms.hint' | translate }}</p>
+        <p id="sms-counter" role="status">{{ smsLength() }} / {{ smsLimit }} GSM-7</p>
+        @if (smsFeedback() || latest.failure()) {
+          <p role="alert" class="inline-feedback">
+            {{ smsFeedback() || latest.failure() | translate }}
+          </p>
+        }
+        <dl class="platform-definition">
+          <dt>{{ 'platform.sms.recipients' | translate }}</dt>
+          <dd>{{ audience() }}</dd>
+          <dt>{{ 'platform.sms.cost' | translate }}</dt>
+          <dd>{{ estimate() | currency: 'PEN' : 'S/ ' : '1.2-2' : locale() }}</dd>
+        </dl>
+        <rumi-platform-control
+          action="sendSms"
+          label="platform.sms.review"
+          [inactive]="!sms().trim() || !audience()"
+          (invoke)="reviewSms()"
+        />
+      </div>
+      <aside class="platform-preview stack" aria-live="polite">
+        <h3>{{ 'platform.preview' | translate }}</h3>
+        <p class="message-body">{{ smsText() }}</p>
+        @if (smsPreview()) {
+          <p>{{ 'platform.sms.confirmRecipients' | translate: { total: audience() } }}</p>
+          <rumi-platform-control action="sendSms" (invoke)="sendSms()" />
+        }
+      </aside>
+    </div>
+  }
+</section>

@@ -2,6 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataState } from '../../../shared/presentation/data-state';
+import { PlatformAudit } from './platform-audit';
+import { PlatformCommunications } from './platform-communications';
 import { PlatformDirectory } from './platform-directory';
 import { PlatformOperations } from './platform-operations';
 import { PlatformOverview } from './platform-overview';
@@ -9,7 +11,15 @@ import { PlatformRecords } from './platform-records';
 
 @Component({
   selector: 'rumi-platform-page',
-  imports: [DataState, PlatformDirectory, PlatformOverview, PlatformRecords, TranslatePipe],
+  imports: [
+    DataState,
+    PlatformAudit,
+    PlatformCommunications,
+    PlatformDirectory,
+    PlatformOverview,
+    PlatformRecords,
+    TranslatePipe,
+  ],
   providers: [PlatformOperations],
   template: `
     <section class="portal-page platform-page">
@@ -47,6 +57,12 @@ import { PlatformRecords } from './platform-records';
             }
             @case ('users') {
               <rumi-platform-directory />
+            }
+            @case ('audit') {
+              <rumi-platform-audit />
+            }
+            @case ('communications') {
+              <rumi-platform-communications />
             }
             @case ('subscriptions') {
               <rumi-platform-records section="subscriptions" />

@@ -31,13 +31,24 @@ const section = {
   },
   subscriptions: { label: 'platform.subscriptions', icon: 'M4 5h16v14H4zm0 4h16m-13 6h4' },
   audit: { label: 'platform.audit', icon: 'M4 5h16v14H4zm4 4h8m-8 4h8' },
+  communications: {
+    label: 'platform.communications',
+    icon: 'M3 5h18v14H3zm0 0 9 8 9-8',
+  },
   support: {
     label: 'platform.support',
     icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18m-2-11a2 2 0 1 1 3 1.73L12 13m0 3v.1',
   },
 };
 type Section = keyof typeof section;
-const platformMenu = ['users', 'subscriptions', 'buildings', 'audit', 'support'] as const;
+const platformMenu = [
+  'users',
+  'subscriptions',
+  'buildings',
+  'audit',
+  'communications',
+  'support',
+] as const;
 const menus: Record<Role, readonly Section[]> = {
   ADMINISTRATOR: [
     'settings',

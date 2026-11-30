@@ -14,12 +14,14 @@ export const platformRoutes: Routes = [
     title: 'roles.platform.title',
     children: [
       { path: '', pathMatch: 'full', data: { section: 'overview' }, loadComponent: sectionPage },
-      ...['buildings', 'users', 'subscriptions', 'audit', 'support'].map((section) => ({
-        path: section,
-        title: 'platform.' + section,
-        data: { section },
-        loadComponent: sectionPage,
-      })),
+      ...['users', 'subscriptions', 'buildings', 'audit', 'communications', 'support'].map(
+        (section) => ({
+          path: section,
+          title: 'platform.' + section,
+          data: { section },
+          loadComponent: sectionPage,
+        }),
+      ),
     ],
   },
 ];
