@@ -369,7 +369,8 @@
     "staleWithSync": "IGP data is out of date; last sync:",
     "mapLegend": "Marker size indicates magnitude.",
     "noEpicenters": "These reports do not include coordinates.",
-    "mapUnavailable": "The map is unavailable."
+    "mapUnavailable": "The map is unavailable.",
+    "viewAll": "View all"
   },
   "join": {
     "title": "Building invitation",

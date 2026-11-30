@@ -1,61 +1,78 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Languages } from '../../../core/i18n/language';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { RecentEvents } from '../domain/seismic-event';
+import { SeismicMagnitude } from './seismic-display';
 
 @Component({
   selector: 'rumi-seismic-list',
-  imports: [DecimalPipe, LimaTime, TranslatePipe],
+  imports: [LimaTime, RouterLink, SeismicMagnitude, TranslatePipe],
   template: `
-    <section class="surface-card">
-      <h2>{{ 'seismic.title' | translate }}</h2>
-      @if (data().feed) {
-        <p class="muted">{{ 'seismic.information' | translate }}</p>
-      }
+    <section class="surface-card" aria-labelledby="overview-seismic-title">
+      <div class="preview-heading">
+        <h2 id="overview-seismic-title">{{ 'seismic.title' | translate }}</h2>
+        <a [routerLink]="destination()">{{ 'seismic.viewAll' | translate }}</a>
+      </div>
       @if (data().stale) {
         <p class="status-note" role="status">
-          {{ 'seismic.stale' | translate }}
+          {{ (data().syncedAt ? 'seismic.staleWithSync' : 'seismic.stale') | translate }}
           @if (data().syncedAt; as last) {
-            {{ 'seismic.sync' | translate }} <rumi-lima-time [value]="last" />
-          } @else {
-            {{ 'seismic.syncUnavailable' | translate }}
+            <rumi-lima-time [value]="last" />
           }
         </p>
       } @else if (data().syncedAt; as last) {
-        <p class="muted">{{ 'seismic.sync' | translate }} <rumi-lima-time [value]="last" /></p>
-      } @else {
-        <p class="muted">{{ 'seismic.syncUnavailable' | translate }}</p>
+        <p class="muted preview-sync">
+          {{ 'seismic.sync' | translate }} <rumi-lima-time [value]="last" />
+        </p>
       }
-      @if (data().events.length === 0) {
+      @if (!preview().length) {
         <p>{{ 'seismic.empty' | translate }}</p>
+      } @else {
+        <ul class="data-list preview-events">
+          @for (event of preview(); track event.id) {
+            <li>
+              <div class="preview-event-heading">
+                <strong>{{ event.code || '—' }}</strong>
+                <rumi-seismic-magnitude [event]="event" />
+              </div>
+              <p>{{ event.description || ('seismic.unreported' | translate) }}</p>
+              <rumi-lima-time [value]="event.occurredAt" />
+            </li>
+          }
+        </ul>
       }
-      <ul class="data-list">
-        @for (event of data().events; track event.id) {
-          <li class="stack">
-            <strong>{{ event.code ? event.code + ' · ' : '' }}{{ event.description }}</strong>
-            <span
-              >{{ 'seismic.magnitude' | translate }}
-              {{ event.magnitude | number: '1.1-1' : languages.locale() }}</span
-            >
-            @if (event.department) {
-              <span>{{ event.department }}</span>
-            }
-            @if (event.depthKm !== undefined) {
-              <span
-                >{{ 'seismic.depth' | translate }}
-                {{ event.depthKm | number: '1.0-1' : languages.locale() }} km</span
-              >
-            }
-            <rumi-lima-time [value]="event.occurredAt" />
-          </li>
-        }
-      </ul>
     </section>
+  `,
+  styles: `
+    .preview-heading,
+    .preview-event-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.25rem 0.7rem;
+    }
+    .preview-heading a {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .preview-sync,
+    .preview-events rumi-lima-time {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .preview-events li {
+      padding-block: 0.45rem;
+    }
+    .preview-events p {
+      margin: 0.15rem 0;
+      font-size: 0.9rem;
+    }
   `,
 })
 export class SeismicList {
   readonly data = input.required<RecentEvents>();
-  protected readonly languages = inject(Languages);
+  readonly destination = input.required<string[]>();
+  protected readonly preview = computed(() => this.data().events.slice(0, 3));
 }

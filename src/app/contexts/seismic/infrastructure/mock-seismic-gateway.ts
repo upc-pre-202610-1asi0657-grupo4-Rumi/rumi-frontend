@@ -8,7 +8,7 @@ import fixture from './reported-events.fixture.json';
 // Snapshot from rumi-seismic-service/src/main/resources/igp/reported-events.json.
 const recent = assembleRecentEvents({
   feed: 'IGP-CENSIS',
-  lastSyncAt: null,
+  lastSyncAt: '2026-11-28T18:00:00Z',
   stale: false,
   events: fixture,
 });

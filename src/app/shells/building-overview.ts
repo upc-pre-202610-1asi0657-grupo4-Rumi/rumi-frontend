@@ -88,7 +88,10 @@ import { LimaTime } from '../shared/presentation/lima-time';
               }
             </ul>
           </section>
-          <rumi-seismic-list [data]="details.seismic" />
+          <rumi-seismic-list
+            [data]="details.seismic"
+            [destination]="[root(), buildingId(), 'seismic']"
+          />
         </div>
         @if (admin()) {
           <section class="surface-card">

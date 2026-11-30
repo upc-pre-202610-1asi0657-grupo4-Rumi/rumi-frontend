@@ -369,7 +369,8 @@
     "staleWithSync": "Datos del IGP desactualizados; última sincronización:",
     "mapLegend": "El tamaño de cada marcador indica la magnitud.",
     "noEpicenters": "Estos reportes no incluyen coordenadas.",
-    "mapUnavailable": "El mapa no está disponible."
+    "mapUnavailable": "El mapa no está disponible.",
+    "viewAll": "Ver todos"
   },
   "join": {
     "title": "Invitación al edificio",
