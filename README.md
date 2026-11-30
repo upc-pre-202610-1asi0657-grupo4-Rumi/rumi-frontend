@@ -92,7 +92,7 @@ SMS applies only to **CRITICAL** alerts. The demo stores only a masked value and
 - `src/app/shared/` contains shared design tokens and UI. `src/app/shells/` composes the role layouts and routes. Frontend guards guide navigation and the gateway enforces authorization.
 - JWT access tokens live in memory with `sessionStorage` as a same-tab fallback. A script running on the origin could read this storage. Keep token lifetimes short and prevent XSS.
 - Invitation tokens are held in memory during registration and sign-in. The copied link uses a fragment, which is removed when the invitation screen opens. Persisted demo records contain only a hash of the invitation token.
-- Chart.js is called directly by the trend component, which also offers a data table. The seismic page can load a Leaflet map with OpenStreetMap attribution on request.
+- Chart.js is called directly by the trend component, which also offers a data table. The seismic page displays the latest 20 IGP reports and links its list to a Leaflet map with OpenStreetMap attribution. Date filters use America/Lima. Administrators query the stored history and residents filter the recent feed locally. The demo uses the 20 reports in the seismic service’s IGP fixture.
 
 ## Routes
 

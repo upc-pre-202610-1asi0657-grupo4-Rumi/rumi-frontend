@@ -12,6 +12,10 @@ These are proposed contracts, ordered by the impact on a demo using the real gat
 | 6. Checklist results                   | Building administrator safety                                                    | `GET /api/v1/checklists/responses?buildingId={id}` → `200 ChecklistResponse[]`, scoped to the associated administrator. The resident can already fetch the template and submit responses.                                                                                                                                                                                                                               |
 | 7. Platform administration and support | Platform portal                                                                  | See the T10 contracts below.                                                                                                                                                                                                                                                                                                                                                                                            |
 
+## Seismic history for residents
+
+The gateway currently allows residents to use `GET /api/v1/seismic-events/recent?limit=20`. Enable the resident role on `GET /api/v1/seismic-events?from={ISO}&to={ISO}` to provide the same date-filtered history as administrators. The response is a list of seismic events. Both bounds are inclusive.
+
 ## T10 platform portal
 
 ### Connected to IAM (T10a–T10b)
