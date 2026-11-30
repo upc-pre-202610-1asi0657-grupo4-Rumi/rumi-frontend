@@ -52,7 +52,7 @@ All application endpoints below are relative to `/api/v1`.
 | Inspections and damage          | `GET/POST /inspections`, `PATCH /inspections/{id}/start`, `PATCH /inspections/{id}/complete`, `GET /damage-reports/board`, `PATCH /damage-reports/{id}/review`. `POST /damage-reports` requires an uploaded photo reference. | Upload and submission of a photo from the resident screen                                |
 | Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`, `POST /subscriptions/{id}/checkout`, `POST /subscriptions/{id}/checkout/confirm`                           | Checkout and payment simulation                                                          |
 | Notification preferences        | `POST /device-tokens` for Web push and `GET/PUT/DELETE /users/me/alert-phone` for emergency SMS consent                                                                                                                      | Browser permission prompt and simulated SMS consent                                      |
-| Platform                        | T10 pending                                                                                                                                                                                                                  | Directory, subscriptions, buildings, audit, communications and expiring support accounts |
+| Platform                        | T10 HTTP adapter                                                                                                                                                                                                             | Directory, subscriptions, buildings, audit, communications and expiring support accounts |
 
 The source of truth is each service’s `docs/openapi.json` on its `develop` branch. The provisional contracts and affected screens are listed in [backend-gaps.md](docs/backend-gaps.md).
 
@@ -67,14 +67,14 @@ Set `PAYMENTS_PROVIDER=mercadopago` and `MERCADOPAGO_CHECKOUT_URL=sandbox` in th
 
 For an active subscription, **Renew with Mercado Pago** opens checkout for the current plan. Choose a different plan after the paid period ends. The **Change plan** and **Cancel subscription** actions are available in demo mode while their API contracts are pending. The confirmation and subscription summary show the date through which the current plan stays active.
 
-### Verify FCM delivery after the backend credentials are fixed
+### Verify FCM delivery
 
 1. Configure Notification with `PUSH_PROVIDER=fcm` and the service account for the same Firebase project as the Web client. Keep it outside the frontend and version control. Follow [the backend deployment guide](https://github.com/upc-pre-202610-1asi0657-grupo4-Rumi/rumi-backend/blob/develop/deploy/README.md#alertas-push-firebase-cloud-messaging).
 2. Sign in as a building member and open **My profile → Enable notifications** in a browser that supports push. Register each browser you want to test. Registration links the device to the user. Send alerts after the user joins the building.
 3. Generate a new **CRITICAL** alert for that building in the local stack. The backend [push test procedure](https://github.com/upc-pre-202610-1asi0657-grupo4-Rumi/rumi-backend/blob/develop/deploy/scripts/e2e-push-alert.sh) shows how to publish a test risk event. Use the FCM provider for the real delivery check.
 4. With Rumi focused, verify the toast displays the received title and body and its live region announces CRITICAL alerts assertively. With Rumi in the background, generate a second alert and click the browser notification. It should open or focus Rumi at `/alerts/:alertId`, including on localhost.
 
-FCM delivery remains pending verification while the backend receives HTTP 403 from Firebase.
+With Compose using the FCM provider, a Chrome resident session registered a device and received real CRITICAL alerts in the foreground and background. The in-app action opened the alert. A simulated click event on the actual background notification verified navigation through `/alerts/:alertId`. The native Windows notification click was not observed.
 
 ### Verify emergency SMS consent through IAM
 
