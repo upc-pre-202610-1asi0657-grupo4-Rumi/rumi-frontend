@@ -4,10 +4,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { DataState } from '../../../shared/presentation/data-state';
 import { PlatformDirectory } from './platform-directory';
 import { PlatformOperations } from './platform-operations';
+import { PlatformOverview } from './platform-overview';
+import { PlatformRecords } from './platform-records';
 
 @Component({
   selector: 'rumi-platform-page',
-  imports: [DataState, PlatformDirectory, TranslatePipe],
+  imports: [DataState, PlatformDirectory, PlatformOverview, PlatformRecords, TranslatePipe],
   providers: [PlatformOperations],
   template: `
     <section class="portal-page platform-page">
@@ -40,8 +42,20 @@ import { PlatformOperations } from './platform-operations';
         }
         @if (operations.snapshot()) {
           @switch (section) {
+            @case ('overview') {
+              <rumi-platform-overview />
+            }
             @case ('users') {
               <rumi-platform-directory />
+            }
+            @case ('subscriptions') {
+              <rumi-platform-records section="subscriptions" />
+            }
+            @case ('buildings') {
+              <rumi-platform-records section="buildings" />
+            }
+            @case ('support') {
+              <rumi-platform-records section="support" />
             }
           }
         }
