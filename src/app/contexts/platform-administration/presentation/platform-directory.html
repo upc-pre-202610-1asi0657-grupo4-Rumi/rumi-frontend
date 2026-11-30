@@ -1,0 +1,238 @@
+<section class="surface-card directory-card" aria-labelledby="directory-title">
+  <header class="platform-section-header">
+    <div>
+      <h2 id="directory-title">{{ 'platform.directory' | translate }}</h2>
+      <p class="muted">{{ 'platform.invitationPolicy' | translate }}</p>
+    </div>
+    <rumi-platform-control action="createUser" (invoke)="newUser()" />
+  </header>
+
+  <div class="platform-filters">
+    <label class="platform-field">
+      <span>{{ 'platform.searchUsers' | translate }}</span>
+      <input #query type="search" [value]="search()" (input)="setFilter('search', query.value)" />
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.userType' | translate }}</span>
+      <select #roleFilter [value]="role()" (change)="setFilter('role', roleFilter.value)">
+        <option value="">{{ 'common.all' | translate }}</option>
+        @for (item of roles; track item) {
+          <option [value]="item">{{ 'platform.role.' + item | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.state' | translate }}</span>
+      <select #statusFilter [value]="status()" (change)="setFilter('status', statusFilter.value)">
+        <option value="">{{ 'common.all' | translate }}</option>
+        @for (item of statuses; track item) {
+          <option [value]="item">{{ 'platform.status.' + item | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.subscription' | translate }}</span>
+      <select
+        #subscriptionFilter
+        [value]="subscribed()"
+        (change)="setFilter('subscribed', subscriptionFilter.value)"
+      >
+        <option value="">{{ 'common.all' | translate }}</option>
+        <option value="yes">{{ 'platform.subscribed' | translate }}</option>
+        <option value="no">{{ 'platform.unsubscribed' | translate }}</option>
+      </select>
+    </label>
+    <label class="platform-field mobile-sort">
+      <span>{{ 'platform.order' | translate }}</span>
+      <select #sortFilter [value]="activeSort()" (change)="selectSort(sortFilter.value)">
+        @for (item of sortOptions; track item.key) {
+          <option [value]="item.key">{{ 'platform.' + item.key | translate }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (visibleUsers().length) {
+    <div class="platform-table-scroll">
+      <table
+        class="platform-table user-directory"
+        role="table"
+        [attr.aria-label]="'platform.directory' | translate"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col">{{ 'platform.name' | translate }}</th>
+            <th scope="col">{{ 'auth.email' | translate }}</th>
+            <th scope="col">{{ 'platform.userType' | translate }}</th>
+            <th scope="col" class="user-secondary">{{ 'platform.buildings' | translate }}</th>
+            <th scope="col">{{ 'platform.state' | translate }}</th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('subscription')">
+              <button class="table-sort" type="button" (click)="sort('subscription')">
+                {{ 'platform.subscription' | translate }}
+                <span aria-hidden="true">{{
+                  direction('subscription') === 'ascending'
+                    ? '↑'
+                    : direction('subscription') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('createdAt')">
+              <button class="table-sort" type="button" (click)="sort('createdAt')">
+                {{ 'platform.joined' | translate }}
+                <span aria-hidden="true">{{
+                  direction('createdAt') === 'ascending'
+                    ? '↑'
+                    : direction('createdAt') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('lastAccessAt')">
+              <button class="table-sort" type="button" (click)="sort('lastAccessAt')">
+                {{ 'platform.lastAccess' | translate }}
+                <span aria-hidden="true">{{
+                  direction('lastAccessAt') === 'ascending'
+                    ? '↑'
+                    : direction('lastAccessAt') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col">
+              <span class="sr-only">{{ 'platform.actions' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (user of visibleUsers(); track user.id) {
+            <tr
+              role="row"
+              class="user-row"
+              (click)="openRow($event, user)"
+              (keydown.enter)="openRow($event, user)"
+              tabindex="-1"
+            >
+              <th role="rowheader" scope="row" class="user-name">
+                <button
+                  class="table-link"
+                  type="button"
+                  (click)="$event.stopPropagation(); openUser(user)"
+                >
+                  {{ user.name || ('platform.status.ANONYMIZED' | translate) }}
+                </button>
+              </th>
+              <td role="cell" class="user-email">{{ user.email || '—' }}</td>
+              <td role="cell">
+                <span class="platform-tag">{{ 'platform.role.' + user.role | translate }}</span>
+              </td>
+              <td role="cell" class="user-secondary">{{ buildingsFor(user) || '—' }}</td>
+              <td role="cell">
+                <span class="platform-tag" [attr.data-status]="user.status">{{
+                  'platform.status.' + user.status | translate
+                }}</span>
+              </td>
+              <td role="cell" class="user-secondary">
+                {{
+                  (hasActiveSubscription(user) ? 'platform.subscribed' : 'platform.unsubscribed')
+                    | translate
+                }}
+              </td>
+              <td role="cell" class="user-secondary">
+                <time [attr.datetime]="user.createdAt">{{
+                  user.createdAt | date: 'dd/MM/yyyy' : '-0500' : language.locale()
+                }}</time>
+              </td>
+              <td role="cell" class="user-secondary">
+                @if (user.lastAccessAt; as lastAccess) {
+                  <time [attr.datetime]="lastAccess">{{
+                    lastAccess | date: 'dd/MM/yyyy' : '-0500' : language.locale()
+                  }}</time>
+                } @else {
+                  —
+                }
+              </td>
+              <td role="cell" class="user-menu">
+                <details>
+                  <summary
+                    [attr.aria-label]="
+                      'platform.actionsFor'
+                        | translate
+                          : { name: user.name || ('platform.status.ANONYMIZED' | translate) }
+                    "
+                  >
+                    ⋯
+                  </summary>
+                  <div class="platform-row-menu">
+                    <button mat-button type="button" (click)="openUser(user)">
+                      {{ 'platform.detailsActions' | translate }}
+                    </button>
+                    @if (user.status !== 'ANONYMIZED') {
+                      <rumi-platform-control
+                        action="sendReset"
+                        (invoke)="
+                          operations.write(
+                            'sendReset',
+                            () => ({ type: 'sendReset', targetId: user.id }),
+                            { target: user.email }
+                          )
+                        "
+                      />
+                      <rumi-platform-control
+                        action="revokeSessions"
+                        [inactive]="user.id === operations.actorId()"
+                        (invoke)="
+                          operations.write(
+                            'revokeSessions',
+                            () => ({ type: 'revokeSessions', targetId: user.id }),
+                            { target: user.email, confirmation: user.email }
+                          )
+                        "
+                      />
+                    }
+                  </div>
+                </details>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+  }
+  <div class="platform-pagination">
+    <p role="status">
+      {{
+        'platform.range'
+          | translate
+            : {
+                start: visibleUsers().length ? offset() + 1 : 0,
+                end: offset() + visibleUsers().length,
+                total: filtered().length,
+              }
+      }}
+    </p>
+    <div class="row-actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="pageIndex() === 0"
+        (click)="page.set(pageIndex() - 1)"
+      >
+        {{ 'platform.previous' | translate }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="pageIndex() === lastPage()"
+        (click)="page.set(pageIndex() + 1)"
+      >
+        {{ 'platform.next' | translate }}
+      </button>
+    </div>
+  </div>
+</section>

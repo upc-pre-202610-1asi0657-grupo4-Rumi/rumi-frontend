@@ -115,7 +115,7 @@
         </button>
         <mat-menu #account>
           <span class="account-email">{{ session()?.email }}</span>
-          @if (role !== 'PLATFORM_ADMIN') {
+          @if (!platform) {
             <a mat-menu-item [routerLink]="[home, 'profile']">{{ 'profile.title' | translate }}</a>
           }
           <button mat-menu-item type="button" (click)="signOut()">
@@ -124,7 +124,7 @@
         </mat-menu>
       </div>
     </header>
-    <main id="main-content" tabindex="-1" class="role-content">
+    <main id="main-content" tabindex="-1" class="role-content" [class.platform-content]="platform">
       <router-outlet />
     </main>
   </mat-sidenav-content>

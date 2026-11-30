@@ -102,6 +102,10 @@ mat-sidenav.compact {
   padding: clamp(1.65rem, 5vw, 3.5rem) var(--page-gutter);
 }
 
+.platform-content {
+  width: min(100%, 88rem);
+}
+
 @media (max-width: 34rem) {
   .role-topbar {
     flex-wrap: wrap;

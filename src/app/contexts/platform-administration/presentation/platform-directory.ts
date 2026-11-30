@@ -1,0 +1,191 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, Injector, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Languages } from '../../../core/i18n/language';
+import { Role, roles } from '../../iam/domain/auth';
+import { PlatformUser } from '../domain/platform';
+import { PlatformControl } from './platform-control';
+import { PlatformDetails } from './platform-details';
+import { PlatformOperations } from './platform-operations';
+
+type SortColumn = 'createdAt' | 'lastAccessAt' | 'subscription';
+const pageSize = 8;
+const sortOptions = [
+  { column: 'createdAt', descending: true, key: 'newest' },
+  { column: 'createdAt', descending: false, key: 'oldest' },
+  { column: 'lastAccessAt', descending: true, key: 'recentAccess' },
+  { column: 'lastAccessAt', descending: false, key: 'oldestAccess' },
+  { column: 'subscription', descending: true, key: 'subscribedFirst' },
+  { column: 'subscription', descending: false, key: 'unsubscribedFirst' },
+] as const;
+
+export function searchText(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+export function buildingNames(user: PlatformUser, names: ReadonlyMap<string, string>): string {
+  return user.buildingIds
+    .map((id) => names.get(id))
+    .filter(Boolean)
+    .join(', ');
+}
+
+@Component({
+  selector: 'rumi-platform-directory',
+  imports: [DatePipe, MatButtonModule, PlatformControl, TranslatePipe],
+  templateUrl: './platform-directory.html',
+})
+export class PlatformDirectory {
+  protected readonly operations = inject(PlatformOperations);
+  protected readonly language = inject(Languages);
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
+  protected readonly roles = roles;
+  protected readonly statuses = ['ACTIVE', 'INVITED', 'SUSPENDED', 'ANONYMIZED'];
+  protected readonly search = signal('');
+  protected readonly role = signal('');
+  protected readonly status = signal('');
+  protected readonly subscribed = signal('');
+  protected readonly order = signal<{ column: SortColumn; descending: boolean }>({
+    column: 'createdAt',
+    descending: true,
+  });
+  protected readonly page = signal(0);
+  protected readonly sortOptions = sortOptions;
+  protected readonly activeSort = computed(
+    () =>
+      sortOptions.find(
+        (item) =>
+          item.column === this.order().column && item.descending === this.order().descending,
+      )?.key ?? 'newest',
+  );
+  private readonly activeBuildings = computed(
+    () =>
+      new Set(
+        this.operations
+          .snapshot()
+          ?.subscriptions.filter((item) => item.status === 'ACTIVE')
+          .map((item) => item.buildingId),
+      ),
+  );
+  private readonly buildings = computed(
+    () => new Map(this.operations.snapshot()?.buildings.map(({ id, name }) => [id, name])),
+  );
+  protected readonly filtered = computed(() => {
+    const query = searchText(this.search());
+    const role = this.role();
+    const status = this.status();
+    const subscribed = this.subscribed();
+    const { column, descending } = this.order();
+    const value = (user: PlatformUser) =>
+      column === 'subscription'
+        ? Number(this.hasActiveSubscription(user))
+        : Date.parse(user[column] ?? '') || 0;
+
+    return (this.operations.snapshot()?.users ?? [])
+      .filter(
+        (user) =>
+          (!query ||
+            searchText([user.name, user.email, this.buildingsFor(user)].join(' ')).includes(
+              query,
+            )) &&
+          (!role || user.role === role) &&
+          (!status || user.status === status) &&
+          (!subscribed || this.hasActiveSubscription(user) === (subscribed === 'yes')),
+      )
+      .sort((a, b) => (value(a) - value(b)) * (descending ? -1 : 1) || a.id.localeCompare(b.id));
+  });
+  protected readonly lastPage = computed(() =>
+    Math.max(0, Math.ceil(this.filtered().length / pageSize) - 1),
+  );
+  protected readonly pageIndex = computed(() => Math.min(this.page(), this.lastPage()));
+  protected readonly offset = computed(() => this.pageIndex() * pageSize);
+  protected readonly visibleUsers = computed(() =>
+    this.filtered().slice(this.offset(), this.offset() + pageSize),
+  );
+
+  protected hasActiveSubscription(user: PlatformUser): boolean {
+    return user.buildingIds.some((id) => this.activeBuildings().has(id));
+  }
+
+  protected buildingsFor(user: PlatformUser): string {
+    return buildingNames(user, this.buildings());
+  }
+
+  protected setFilter(filter: 'search' | 'role' | 'status' | 'subscribed', value: string): void {
+    this[filter].set(value);
+    this.page.set(0);
+  }
+
+  protected sort(column: SortColumn): void {
+    const current = this.order();
+    this.order.set({
+      column,
+      descending: column !== current.column || !current.descending,
+    });
+    this.page.set(0);
+  }
+
+  protected selectSort(key: string): void {
+    const order = sortOptions.find((item) => item.key === key);
+    if (order) {
+      this.order.set(order);
+      this.page.set(0);
+    }
+  }
+
+  protected direction(column: SortColumn): 'ascending' | 'descending' | null {
+    const sort = this.order();
+    return sort.column === column ? (sort.descending ? 'descending' : 'ascending') : null;
+  }
+
+  protected openRow(event: Event, user: PlatformUser): void {
+    if (event.target instanceof Element && !event.target.closest('button, .user-menu'))
+      this.openUser(user);
+  }
+
+  protected openUser(user: PlatformUser): void {
+    this.dialog.open(PlatformDetails, {
+      data: { kind: 'user', id: user.id, operations: this.operations },
+      injector: this.injector,
+      width: '34rem',
+      maxWidth: '100vw',
+      height: '100dvh',
+      maxHeight: '100dvh',
+      position: { right: '0', top: '0' },
+      panelClass: 'platform-detail-panel',
+    });
+  }
+
+  protected newUser(): void {
+    this.operations.write(
+      'createUser',
+      (values) => ({
+        type: 'createUser',
+        name: values['name'],
+        email: values['email'],
+        role: values['role'] as Exclude<Role, 'PLATFORM_SUPPORT'>,
+      }),
+      {
+        fields: [
+          { name: 'name', label: 'platform.name' },
+          { name: 'email', label: 'auth.email', type: 'email' },
+          {
+            name: 'role',
+            label: 'platform.userType',
+            value: 'RESIDENT',
+            options: roles
+              .filter((role) => role !== 'PLATFORM_SUPPORT')
+              .map((role) => ({
+                value: role,
+                label: 'platform.role.' + role,
+                translate: true,
+              })),
+          },
+        ],
+      },
+    );
+  }
+}

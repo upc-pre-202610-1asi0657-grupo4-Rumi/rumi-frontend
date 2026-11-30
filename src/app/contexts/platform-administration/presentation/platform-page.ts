@@ -2,11 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataState } from '../../../shared/presentation/data-state';
+import { PlatformDirectory } from './platform-directory';
 import { PlatformOperations } from './platform-operations';
 
 @Component({
   selector: 'rumi-platform-page',
-  imports: [DataState, TranslatePipe],
+  imports: [DataState, PlatformDirectory, TranslatePipe],
   providers: [PlatformOperations],
   template: `
     <section class="portal-page platform-page">
@@ -36,6 +37,13 @@ import { PlatformOperations } from './platform-operations';
         }
         @if (operations.failure()) {
           <p class="inline-feedback" role="alert">{{ operations.failure() | translate }}</p>
+        }
+        @if (operations.snapshot()) {
+          @switch (section) {
+            @case ('users') {
+              <rumi-platform-directory />
+            }
+          }
         }
       }
     </section>
