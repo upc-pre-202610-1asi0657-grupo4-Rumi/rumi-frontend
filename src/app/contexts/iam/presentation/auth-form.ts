@@ -17,10 +17,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DemoAccess } from '../../../core/auth/demo-access';
-import { errorKey } from '../../../core/http/error-copy';
+import { tokenFromFragment } from '../../../core/auth/token-fragment';
+import { ErrorContext, errorKey, retryAfterSeconds } from '../../../core/http/error-copy';
+import { applyFieldErrors } from '../../../core/http/field-errors';
 import { Notifications } from '../../../shared/presentation/notifications';
+import { planDestination, planFromParam } from '../../billing/application/plan-onboarding';
 import { AuthFacade } from '../application/auth-facade';
-import { returnUrlForRole } from '../domain/auth';
+import { returnUrlForRole, roleHome } from '../domain/auth';
 
 export type AuthMode = 'login' | 'administrator' | 'resident' | 'forgot' | 'reset';
 
@@ -72,10 +75,19 @@ export class AuthForm {
   protected readonly demos = this.demoAccess?.options ?? [];
   protected readonly returnQuery = {
     returnUrl: this.route.snapshot.queryParamMap.get('returnUrl'),
+    plan: planFromParam(this.route.snapshot.queryParamMap.get('plan')),
   };
   protected readonly resetToken =
-    this.mode === 'reset' ? this.route.snapshot.queryParamMap.get('token') : null;
-  protected readonly error = signal('');
+    this.mode === 'reset'
+      ? (tokenFromFragment(this.route.snapshot.fragment) ??
+        (this.useMocks ? this.route.snapshot.queryParamMap.get('token') : null))
+      : null;
+  protected readonly error = signal(
+    this.mode === 'login' && this.router.currentNavigation()?.extras.state?.['sessionClosed']
+      ? 'errors.sessionExpired'
+      : '',
+  );
+  protected readonly errorParams = signal<Record<string, number>>({});
   protected readonly working = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly recoverySent = signal(false);
@@ -109,7 +121,12 @@ export class AuthForm {
   });
 
   constructor() {
-    if (this.resetToken) this.location.replaceState('/reset-password');
+    if (
+      this.mode === 'reset' &&
+      (this.route.snapshot.fragment || this.route.snapshot.queryParamMap.has('token'))
+    ) {
+      this.location.replaceState('/reset-password');
+    }
     this.form.controls.password.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -128,15 +145,14 @@ export class AuthForm {
   protected submit(): void {
     if (this.working()) return;
     this.error.set('');
+    this.errorParams.set({});
     this.form.markAllAsTouched();
 
     if (this.form.invalid) {
       const firstInvalid = Object.keys(this.form.controls).find(
         (name) => this.form.get(name)?.invalid,
       );
-      this.host.nativeElement
-        .querySelector<HTMLInputElement>('input[formControlName="' + firstInvalid + '"]')
-        ?.focus();
+      if (firstInvalid) this.focusField(firstInvalid);
       return;
     }
 
@@ -146,10 +162,14 @@ export class AuthForm {
         this.execute(
           this.auth.signIn({ email, password }),
           (session) => {
-            void this.router.navigateByUrl(
-              returnUrlForRole(this.returnQuery.returnUrl, session.role),
-              { replaceUrl: true },
-            );
+            const target = returnUrlForRole(this.returnQuery.returnUrl, session.role);
+            const plan = this.returnQuery.plan;
+            const setup = target === roleHome[session.role] ? planDestination(session, plan) : null;
+            if (setup) {
+              void this.router.navigate(setup, { queryParams: { plan }, replaceUrl: true });
+            } else {
+              void this.router.navigateByUrl(target, { replaceUrl: true });
+            }
           },
           'login',
         );
@@ -191,7 +211,7 @@ export class AuthForm {
   private execute<T>(
     request: Observable<T>,
     success: (value: T) => void,
-    context?: 'login' | 'register' | 'reset',
+    context?: ErrorContext,
   ): void {
     this.working.set(true);
     request
@@ -201,7 +221,19 @@ export class AuthForm {
       )
       .subscribe({
         next: success,
-        error: (error: unknown) => this.error.set(errorKey(error, context)),
+        error: (error: unknown) => {
+          const field = applyFieldErrors(this.form, error, { newPassword: 'password' });
+          if (field) this.focusField(field);
+          const seconds = retryAfterSeconds(error);
+          this.errorParams.set(seconds === null ? {} : { seconds });
+          this.error.set(seconds === null ? errorKey(error, context) : 'errors.retryAfter');
+        },
       });
+  }
+
+  private focusField(name: string): void {
+    this.host.nativeElement
+      .querySelector<HTMLInputElement>('input[formControlName="' + name + '"]')
+      ?.focus();
   }
 }

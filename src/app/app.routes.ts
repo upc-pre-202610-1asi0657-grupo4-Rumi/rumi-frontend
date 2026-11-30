@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard, guestGuard, initialRouteGuard, roleGuard } from './core/guards/auth-guards';
 
 const authPage = () => import('./shells/public/auth-page').then((module) => module.AuthPage);
@@ -41,10 +42,15 @@ export const routes: Routes = [
     loadComponent: authPage,
   },
   {
+    path: 'invitacion',
+    pathMatch: 'full',
+    redirectTo: ({ fragment }) =>
+      inject(Router).createUrlTree(['/invitation'], { fragment: fragment ?? undefined }),
+  },
+  {
     path: 'invitation',
-    title: 'status.invitation.title',
-    data: { status: 'invitation' },
-    loadComponent: statusPage,
+    title: 'join.title',
+    loadComponent: () => import('./shells/public/invitation-page').then((m) => m.InvitationPage),
   },
   {
     path: 'offline',
@@ -65,6 +71,13 @@ export const routes: Routes = [
     loadComponent: statusPage,
   },
   {
+    path: 'alerts/:alertId',
+    canActivate: [authGuard],
+    title: 'alerts.details',
+    loadComponent: () =>
+      import('./contexts/notification/presentation/alert-link-page').then((m) => m.AlertLinkPage),
+  },
+  {
     path: 'building',
     canActivate: [authGuard, roleGuard('ADMINISTRATOR')],
     loadChildren: () =>
@@ -78,7 +91,7 @@ export const routes: Routes = [
   },
   {
     path: 'platform',
-    canActivate: [authGuard, roleGuard('PLATFORM_ADMIN')],
+    canActivate: [authGuard, roleGuard('PLATFORM_ADMIN', 'PLATFORM_SUPPORT')],
     loadChildren: () =>
       import('./shells/platform/platform.routes').then((module) => module.platformRoutes),
   },

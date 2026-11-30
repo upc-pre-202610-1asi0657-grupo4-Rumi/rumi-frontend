@@ -1,0 +1,196 @@
+@switch (section()) {
+  @case ('subscriptions') {
+    <div class="platform-totals">
+      <article class="surface-card platform-total">
+        <span>{{ 'platform.activeSubscriptions' | translate }}</span><strong>{{
+          totals().active
+        }}</strong>
+      </article>
+      <article class="surface-card platform-total">
+        <span>{{ 'platform.dueSoon' | translate }}</span><strong>{{ totals().due }}</strong>
+      </article>
+      <article class="surface-card platform-total">
+        <span>{{ 'platform.pendingPayment' | translate }}</span><strong>{{
+          totals().pending
+        }}</strong>
+      </article>
+    </div>
+    <section class="surface-card">
+      <header class="platform-section-header">
+        <h2>{{ 'platform.billingRecords' | translate }}</h2>
+        <label class="platform-field">
+          <span>{{ 'platform.filterSubscriptions' | translate }}</span>
+          <select
+            #subscriptionFilter
+            [value]="display()"
+            (change)="display.set(subscriptionFilter.value)"
+          >
+            <option value="all">{{ 'common.all' | translate }}</option>
+            <option value="ACTIVE">{{ 'platform.activeSubscriptions' | translate }}</option>
+            <option value="due">{{ 'platform.dueSoon' | translate }}</option>
+            <option value="PENDING_PAYMENT">{{ 'platform.pendingPayment' | translate }}</option>
+          </select>
+        </label>
+      </header>
+      @if (visibleSubscriptions().length) {
+        <div class="platform-table-scroll">
+          <table class="platform-table" [attr.aria-label]="'platform.subscriptions' | translate">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'common.building' | translate }}</th>
+                <th scope="col">{{ 'platform.plan' | translate }}</th>
+                <th scope="col">{{ 'platform.state' | translate }}</th>
+                <th scope="col">{{ 'platform.start' | translate }}</th>
+                <th scope="col">{{ 'platform.end' | translate }}</th>
+                <th scope="col">{{ 'platform.amount' | translate }}</th>
+                <th scope="col">{{ 'platform.method' | translate }}</th>
+                <th scope="col">{{ 'platform.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visibleSubscriptions(); track item.id) {
+                <tr>
+                  <th scope="row">{{ buildingName(item.buildingId) }}</th>
+                  <td>{{ 'billing.plan.' + item.plan | translate }}</td>
+                  <td>
+                    <span class="platform-tag" [attr.data-status]="item.status">{{
+                      'billing.status.' + item.status | translate
+                    }}</span>
+                  </td>
+                  <td>{{ (item.startsAt | date: 'dd/MM/yyyy' : '-0500' : locale()) || '—' }}</td>
+                  <td>{{ (item.expiresAt | date: 'dd/MM/yyyy' : '-0500' : locale()) || '—' }}</td>
+                  <td class="number-cell">
+                    {{ item.amount | currency: 'PEN' : 'S/ ' : '1.2-2' : locale() }}
+                  </td>
+                  <td>
+                    {{
+                      item.paymentMethod
+                        ? ('platform.payment.' + item.paymentMethod | translate)
+                        : '—'
+                    }}
+                  </td>
+                  <td>
+                    <rumi-platform-control
+                      action="editSubscription"
+                      label="platform.edit"
+                      (invoke)="edit(item)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+      }
+    </section>
+  }
+  @case ('buildings') {
+    <section class="surface-card">
+      <h2>{{ 'platform.properties' | translate }}</h2>
+      @if (buildings().length) {
+        <div class="platform-table-scroll">
+          <table class="platform-table" [attr.aria-label]="'platform.buildings' | translate">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'platform.name' | translate }}</th>
+                <th scope="col">{{ 'platform.address' | translate }}</th>
+                <th scope="col">{{ 'platform.administrator' | translate }}</th>
+                <th scope="col">{{ 'platform.residents' | translate }}</th>
+                <th scope="col">{{ 'platform.sensors' | translate }}</th>
+                <th scope="col">{{ 'platform.plan' | translate }}</th>
+                <th scope="col">{{ 'platform.state' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of buildings(); track item.id) {
+                <tr>
+                  <th scope="row">
+                    <button type="button" class="table-link" (click)="openBuilding(item)">
+                      {{ item.name }}
+                    </button>
+                  </th>
+                  <td>{{ item.address }}</td>
+                  <td>{{ item.administrator }}</td>
+                  <td>{{ item.residents }}</td>
+                  <td>{{ item.sensorCount }}</td>
+                  <td>{{ item.plan ? ('billing.plan.' + item.plan | translate) : '—' }}</td>
+                  <td>
+                    <span class="platform-tag" [attr.data-status]="item.status">{{
+                      'platform.status.' + item.status | translate
+                    }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+      }
+    </section>
+  }
+  @case ('support') {
+    <section class="surface-card">
+      <header class="platform-section-header">
+        <div>
+          <h2>{{ 'platform.supportDirectory' | translate }}</h2>
+          <p class="muted">{{ 'platform.supportPolicy' | translate }}</p>
+        </div>
+        <rumi-platform-control action="createSupport" (invoke)="createSupport()" />
+      </header>
+      @if (operations.iam && !operations.allowed('createSupport')) {
+        <p class="muted">{{ 'platform.adminRequired' | translate }}</p>
+      } @else if (support().length) {
+        <div class="platform-table-scroll">
+          <table class="platform-table" [attr.aria-label]="'platform.support' | translate">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'platform.name' | translate }}</th>
+                <th scope="col">{{ 'auth.email' | translate }}</th>
+                <th scope="col">{{ 'platform.state' | translate }}</th>
+                <th scope="col">{{ 'platform.end' | translate }}</th>
+                <th scope="col">{{ 'platform.remaining' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of support(); track item.id) {
+                @let hours = remaining(item.supportExpiresAt);
+                <tr>
+                  <th scope="row">{{ item.name }}</th>
+                  <td>{{ item.email }}</td>
+                  <td>
+                    <span
+                      class="platform-tag"
+                      [attr.data-status]="hours === 0 ? 'EXPIRED' : item.status"
+                      >{{
+                        'platform.status.' + (hours === 0 ? 'EXPIRED' : item.status) | translate
+                      }}</span
+                    >
+                  </td>
+                  <td>
+                    {{
+                      (item.supportExpiresAt | date: 'dd/MM/yyyy HH:mm' : '-0500' : locale()) || '—'
+                    }}
+                  </td>
+                  <td>
+                    {{
+                      hours === null
+                        ? '—'
+                        : hours === 0
+                          ? ('platform.status.EXPIRED' | translate)
+                          : ('platform.hours' | translate: { hours })
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+      }
+    </section>
+  }
+}

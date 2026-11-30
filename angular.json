@@ -29,9 +29,35 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "/assets/"
+              },
+              {
+                "input": "src",
+                "glob": "firebase-messaging-sw.js",
+                "output": "/"
+              },
+              {
+                "input": "node_modules/firebase",
+                "glob": "firebase-app-compat.js",
+                "output": "/assets/firebase/"
+              },
+              {
+                "input": "node_modules/firebase",
+                "glob": "firebase-messaging-compat.js",
+                "output": "/assets/firebase/"
+              },
+              {
+                "input": "node_modules/leaflet/dist",
+                "glob": "leaflet.css",
+                "output": "/assets/leaflet/"
+              },
+              {
+                "input": "node_modules/leaflet/dist/images",
+                "glob": "*.png",
+                "output": "/assets/leaflet/images/"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": ["src/styles.scss"],
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs", "leaflet"]
           },
           "configurations": {
             "production": {
@@ -66,6 +92,10 @@
                 {
                   "replace": "src/app/core/auth/auth-providers.ts",
                   "with": "src/app/core/auth/auth-providers.development.ts"
+                },
+                {
+                  "replace": "src/app/core/config/operational-providers.ts",
+                  "with": "src/app/core/config/operational-providers.development.ts"
                 }
               ]
             },

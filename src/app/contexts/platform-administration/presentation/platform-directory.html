@@ -1,0 +1,264 @@
+<section class="surface-card directory-card" aria-labelledby="directory-title">
+  <header class="platform-section-header">
+    <div>
+      <h2 id="directory-title">{{ 'platform.directory' | translate }}</h2>
+      <p class="muted">{{ 'platform.invitationPolicy' | translate }}</p>
+    </div>
+    <rumi-platform-control action="createUser" (invoke)="newUser()" />
+  </header>
+
+  <div class="platform-filters">
+    <label class="platform-field">
+      <span>{{ 'platform.searchUsers' | translate }}</span>
+      <input #query type="search" [value]="search()" (input)="setFilter('search', query.value)" />
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.userType' | translate }}</span>
+      <select #roleFilter [value]="role()" (change)="setFilter('role', roleFilter.value)">
+        <option value="">{{ 'common.all' | translate }}</option>
+        @for (item of roles; track item) {
+          <option [value]="item">{{ 'platform.role.' + item | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.state' | translate }}</span>
+      <select #statusFilter [value]="status()" (change)="setFilter('status', statusFilter.value)">
+        <option value="">{{ 'common.all' | translate }}</option>
+        @for (item of statuses; track item) {
+          <option [value]="item">{{ 'platform.status.' + item | translate }}</option>
+        }
+      </select>
+    </label>
+    <label class="platform-field">
+      <span>{{ 'platform.subscription' | translate }}</span>
+      <select
+        #subscriptionFilter
+        [value]="subscribed()"
+        (change)="setFilter('subscribed', subscriptionFilter.value)"
+      >
+        <option value="">{{ 'common.all' | translate }}</option>
+        <option value="yes">{{ 'platform.subscribed' | translate }}</option>
+        <option value="no">{{ 'platform.unsubscribed' | translate }}</option>
+      </select>
+    </label>
+    <label class="platform-field mobile-sort">
+      <span>{{ 'platform.order' | translate }}</span>
+      <select #sortFilter [value]="activeSort()" (change)="selectSort(sortFilter.value)">
+        @for (item of sortOptions; track item.key) {
+          <option [value]="item.key">{{ 'platform.' + item.key | translate }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (operations.iam) {
+    <rumi-data-state [state]="liveDirectory.state()" (retry)="liveDirectory.reload()" />
+  }
+
+  @if (visibleUsers().length) {
+    <div class="platform-table-scroll directory-table-frame">
+      <table
+        class="platform-table user-directory"
+        role="table"
+        [attr.aria-label]="'platform.directory' | translate"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col">{{ 'platform.name' | translate }}</th>
+            <th scope="col">{{ 'auth.email' | translate }}</th>
+            <th scope="col">{{ 'platform.userType' | translate }}</th>
+            <th scope="col" class="user-secondary">{{ 'platform.buildings' | translate }}</th>
+            <th scope="col">{{ 'platform.state' | translate }}</th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('subscription')">
+              <button class="table-sort" type="button" (click)="sort('subscription')">
+                {{ 'platform.subscription' | translate }}
+                <span aria-hidden="true">{{
+                  direction('subscription') === 'ascending'
+                    ? '↑'
+                    : direction('subscription') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('createdAt')">
+              <button class="table-sort" type="button" (click)="sort('createdAt')">
+                {{ 'platform.joined' | translate }}
+                <span aria-hidden="true">{{
+                  direction('createdAt') === 'ascending'
+                    ? '↑'
+                    : direction('createdAt') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" class="user-secondary" [attr.aria-sort]="direction('lastAccessAt')">
+              <button class="table-sort" type="button" (click)="sort('lastAccessAt')">
+                {{ 'platform.lastAccess' | translate }}
+                <span aria-hidden="true">{{
+                  direction('lastAccessAt') === 'ascending'
+                    ? '↑'
+                    : direction('lastAccessAt') === 'descending'
+                      ? '↓'
+                      : '↕'
+                }}</span>
+              </button>
+            </th>
+            <th scope="col" class="user-actions">{{ 'platform.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (user of visibleUsers(); track user.id) {
+            <tr
+              role="row"
+              class="user-row"
+              (click)="openRow($event, user)"
+              (keydown.enter)="openRow($event, user)"
+              tabindex="-1"
+            >
+              <th role="rowheader" scope="row" class="user-name">
+                <button
+                  class="table-link"
+                  type="button"
+                  (click)="$event.stopPropagation(); openUser(user)"
+                >
+                  {{ user.name || ('platform.status.ANONYMIZED' | translate) }}
+                </button>
+              </th>
+              <td role="cell" class="user-email">
+                @let domainStart = user.email.lastIndexOf('@') + 1;
+                {{ user.email.slice(0, domainStart) }}<wbr />{{
+                  user.email.slice(domainStart) || '—'
+                }}
+              </td>
+              <td role="cell" class="user-type">
+                <span class="platform-tag">{{ 'platform.role.' + user.role | translate }}</span>
+              </td>
+              <td role="cell" class="user-secondary">{{ buildingsFor(user) || '—' }}</td>
+              <td role="cell" class="user-status">
+                <span class="platform-tag" [attr.data-status]="user.status">{{
+                  'platform.status.' + user.status | translate
+                }}</span>
+              </td>
+              <td role="cell" class="user-secondary">
+                {{
+                  (hasActiveSubscription(user) ? 'platform.subscribed' : 'platform.unsubscribed')
+                    | translate
+                }}
+              </td>
+              <td role="cell" class="user-secondary">
+                <time [attr.datetime]="user.createdAt">{{
+                  user.createdAt | date: 'dd/MM/yyyy' : '-0500' : language.locale()
+                }}</time>
+              </td>
+              <td role="cell" class="user-secondary">
+                @if (user.lastAccessAt; as lastAccess) {
+                  <time [attr.datetime]="lastAccess">{{
+                    lastAccess | date: 'dd/MM/yyyy' : '-0500' : language.locale()
+                  }}</time>
+                } @else {
+                  —
+                }
+              </td>
+              <td role="cell" class="user-actions">
+                <button
+                  class="directory-action"
+                  type="button"
+                  [matMenuTriggerFor]="userActions"
+                  [matMenuTriggerData]="{ user }"
+                  [attr.aria-label]="
+                    'platform.actionsFor'
+                      | translate: { name: user.name || ('platform.status.ANONYMIZED' | translate) }
+                  "
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="m14.5 5.5 4 4M4 20l4.5-1 11-11a2.83 2.83 0 0 0-4-4l-11 11L4 20Z" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <mat-menu #userActions="matMenu" xPosition="before" class="platform-directory-menu">
+      <ng-template matMenuContent let-user="user">
+        <button mat-menu-item class="directory-menu-item" type="button" (click)="openUser(user)">
+          <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="8" r="3" />
+            <path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+          </svg>
+          {{ 'platform.detailsActions' | translate }}
+        </button>
+        @if (user.status !== 'ANONYMIZED') {
+          <button
+            mat-menu-item
+            class="directory-menu-item"
+            type="button"
+            [disabled]="operations.busy() || (!!operations.iam && user.status !== 'ACTIVE')"
+            (click)="sendReset(user)"
+          >
+            <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="15" r="4" />
+              <path d="m11 12 7-7 3 3m-5-1 3 3" />
+            </svg>
+            {{ 'platform.action.sendReset' | translate }}
+          </button>
+          <button
+            mat-menu-item
+            disabledInteractive
+            class="directory-menu-item directory-menu-revoke"
+            type="button"
+            [disabled]="revocationDisabled(user)"
+            [matTooltip]="
+              operations.allowed('revokeSessions') ? '' : ('platform.adminRequired' | translate)
+            "
+            (click)="revokeSessions(user)"
+          >
+            <svg matMenuItemIcon viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M13 5H5v14h8m0-7h7m-3-3 3 3-3 3" />
+            </svg>
+            {{ 'platform.action.revokeSessions' | translate }}
+          </button>
+        }
+      </ng-template>
+    </mat-menu>
+  } @else if (ready()) {
+    <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
+  }
+  @if (ready()) {
+    <div class="platform-pagination">
+      <p role="status">
+        {{
+          'platform.range'
+            | translate
+              : {
+                  start: visibleUsers().length ? offset() + 1 : 0,
+                  end: offset() + visibleUsers().length,
+                  total: total(),
+                }
+        }}
+      </p>
+      <div class="row-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="pageIndex() === 0"
+          (click)="page.set(pageIndex() - 1)"
+        >
+          {{ 'platform.previous' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="pageIndex() === lastPage()"
+          (click)="page.set(pageIndex() + 1)"
+        >
+          {{ 'platform.next' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</section>

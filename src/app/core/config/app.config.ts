@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { PushNotifications } from '../../contexts/iam/application/push-notifications';
+import { operationalProviders } from './operational-providers';
 import { routes } from '../../app.routes';
 import { authProviders } from '../auth/auth-providers';
 import { apiInterceptor } from '../http/api-interceptor';
@@ -21,5 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(Languages).initialize()),
     { provide: TitleStrategy, useClass: LocalizedTitle },
     ...authProviders,
+    ...operationalProviders,
+    provideAppInitializer(() => inject(PushNotifications).start()),
   ],
 };

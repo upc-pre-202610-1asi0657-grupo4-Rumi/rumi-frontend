@@ -11,7 +11,7 @@ import { Languages } from '../../core/i18n/language';
         type="button"
         lang="es"
         [attr.aria-pressed]="language.current() === 'es'"
-        [attr.aria-label]="'common.spanish' | translate"
+        [attr.aria-label]="('common.es' | translate) + ' · ' + ('common.spanish' | translate)"
         (click)="language.use('es')"
       >
         {{ 'common.es' | translate }}
@@ -20,7 +20,7 @@ import { Languages } from '../../core/i18n/language';
         type="button"
         lang="en"
         [attr.aria-pressed]="language.current() === 'en'"
-        [attr.aria-label]="'common.english' | translate"
+        [attr.aria-label]="('common.en' | translate) + ' · ' + ('common.english' | translate)"
         (click)="language.use('en')"
       >
         {{ 'common.en' | translate }}

@@ -1,4 +1,6 @@
 @use '@angular/material' as mat;
+@use './app/shared/operations';
+@use './app/contexts/platform-administration/presentation/platform';
 
 html {
   @include mat.theme(
@@ -162,14 +164,6 @@ button {
 }
 .language-switch button[aria-pressed='false']:hover {
   background: var(--mist);
-}
-
-.site-footer {
-  display: flex;
-  align-items: center;
-  padding: 1rem var(--page-gutter);
-  border-top: 1px solid var(--edge);
-  background: var(--white);
 }
 
 .form-message {

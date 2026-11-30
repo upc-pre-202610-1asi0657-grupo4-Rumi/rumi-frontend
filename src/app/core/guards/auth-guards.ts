@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { planDestination, planFromParam } from '../../contexts/billing/application/plan-onboarding';
 import { Role, roleHome } from '../../contexts/iam/domain/auth';
 import { SessionStore } from '../auth/session-store';
 
@@ -15,9 +16,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-export function roleGuard(role: Role): CanActivateFn {
-  return () =>
-    inject(SessionStore).current()?.role === role || inject(Router).createUrlTree(['/403']);
+export function roleGuard(...roles: Role[]): CanActivateFn {
+  return () => {
+    const session = inject(SessionStore).current();
+    return (session && roles.includes(session.role)) || inject(Router).createUrlTree(['/403']);
+  };
 }
 
 export const buildingMemberGuard: CanActivateFn = (route) => {
@@ -30,9 +33,15 @@ export const buildingMemberGuard: CanActivateFn = (route) => {
   );
 };
 
-export const guestGuard: CanActivateFn = () => {
+export const guestGuard: CanActivateFn = (route) => {
   const session = inject(SessionStore).current();
-  return session ? inject(Router).parseUrl(roleHome[session.role]) : true;
+  if (!session) return true;
+  const plan = planFromParam(route.queryParamMap.get('plan'));
+  const destination = planDestination(session, plan);
+  const router = inject(Router);
+  return destination
+    ? router.createUrlTree(destination, { queryParams: { plan } })
+    : router.parseUrl(roleHome[session.role]);
 };
 
 export function firstBuildingGuard(role: 'ADMINISTRATOR' | 'RESIDENT'): CanActivateFn {

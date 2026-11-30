@@ -60,10 +60,28 @@ describe('API interceptor', () => {
       .expectOne('/api/v1/buildings')
       .flush({ detail: 'Backend detail' }, { status: 401, statusText: 'Unauthorized' });
     expect(TestBed.inject(SessionStore).current()).toBeNull();
-    expect(notifications.show).toHaveBeenCalledWith('errors.sessionExpired');
     expect(router.navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { returnUrl: '/building/one' },
+      state: { sessionClosed: true },
+      replaceUrl: true,
     });
+  });
+
+  it('offers a retry on gateway session verification failure without clearing the session', () => {
+    TestBed.inject(HttpClient).get('/api/v1/buildings').subscribe(subscription);
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/buildings')
+      .flush(
+        { detail: 'The session cannot be checked right now. Try again in a moment.' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    expect(TestBed.inject(SessionStore).current()?.token).toBe('test-session');
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(notifications.show).toHaveBeenCalledWith(
+      'errors.unavailable',
+      undefined,
+      expect.objectContaining({ label: 'common.retry' }),
+    );
   });
 
   it('keeps the session on 403 and navigates to the restricted page', () => {

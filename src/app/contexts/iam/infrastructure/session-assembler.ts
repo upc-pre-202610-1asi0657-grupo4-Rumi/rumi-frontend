@@ -18,5 +18,16 @@ export function assembleSession(response: AuthenticationResponse): Session {
     throw new Error('Invalid authentication response');
   }
 
-  return session;
+  const payload = token.split('.')[1];
+  if (!payload) return session;
+  try {
+    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      auth_time?: unknown;
+    };
+    return typeof claims.auth_time === 'number' && Number.isFinite(claims.auth_time)
+      ? { ...session, authenticatedAt: claims.auth_time }
+      : session;
+  } catch {
+    return session;
+  }
 }

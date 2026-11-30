@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { delay, Observable, of, throwError } from 'rxjs';
+import { DemoRecords } from '../../../core/config/demo-records';
 import type { DemoAccess } from '../../../core/auth/demo-access';
 import { AuthProvider } from '../application/auth-provider';
 import { Credentials, Registration, RegistrationRole, Session } from '../domain/auth';
@@ -16,6 +17,7 @@ function failure(status: number): Observable<never> {
 
 @Injectable()
 export class MockAuthProvider extends AuthProvider implements DemoAccess {
+  private readonly records = inject(DemoRecords);
   private readonly accounts = new Map<string, MockAccount>(
     demoAccounts.map(({ id, email, role, buildingIds }) => [
       email,
@@ -44,8 +46,10 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
     const email = registration.email.toLowerCase().trim();
     if (this.accounts.has(email)) return failure(409);
 
+    const id = crypto.randomUUID();
+    if (role === 'RESIDENT') this.records.write('resident-name.' + id, registration.fullName);
     this.accounts.set(email, {
-      id: crypto.randomUUID(),
+      id,
       email,
       role,
       buildingIds: [],
@@ -56,7 +60,9 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
 
   override reissueToken(session: Session): Observable<Session> {
     const account = this.accounts.get(session.email);
-    return account?.id === session.userId ? of(this.issue(account)) : failure(401);
+    return account?.id === session.userId
+      ? of({ ...this.issue(account), authenticatedAt: session.authenticatedAt })
+      : failure(401);
   }
 
   override forgotPassword(email: string): Observable<string | null> {
@@ -89,8 +95,9 @@ export class MockAuthProvider extends AuthProvider implements DemoAccess {
       userId: account.id,
       email: account.email,
       role: account.role,
-      buildingIds: account.buildingIds,
+      buildingIds: this.records.membership(account.id, account.buildingIds),
       expiresAt,
+      authenticatedAt: Date.now(),
       token: 'mock-' + crypto.randomUUID(),
     };
   }
