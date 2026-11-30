@@ -27,7 +27,10 @@ import { PlatformOperations } from './platform-operations';
       </button>
     </span>
   `,
-  styles: ['.control { display: inline-flex; max-width: 100%; }'],
+  styles: [
+    '.control { display: inline-flex; max-width: 100%; }',
+    '.control[tabindex] > button:disabled { pointer-events: none; }',
+  ],
 })
 export class PlatformControl {
   protected readonly operations = inject(PlatformOperations);
