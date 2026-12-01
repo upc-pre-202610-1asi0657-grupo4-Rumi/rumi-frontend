@@ -47,7 +47,12 @@ export class HttpSafetyGateway extends SafetyGateway {
       })
       .pipe(map(assembleResponse));
   }
-  override results() {
-    return of(null);
+  override results(buildingId: string) {
+    return this.http
+      .get<ChecklistResponse[]>(endpoint('/checklists/responses'), {
+        params: { buildingId },
+        context: new HttpContext().set(inlineHttpErrors, true),
+      })
+      .pipe(map((rows) => rows.map(assembleResponse)));
   }
 }

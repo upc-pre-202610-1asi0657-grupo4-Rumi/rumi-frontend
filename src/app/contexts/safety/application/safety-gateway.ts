@@ -16,5 +16,5 @@ export abstract class SafetyGateway {
     templateId: string,
     answers: ChecklistAnswer[],
   ): Observable<ChecklistResponse>;
-  abstract results(buildingId: string): Observable<ChecklistResponse[] | null>;
+  abstract results(buildingId: string): Observable<ChecklistResponse[]>;
 }
