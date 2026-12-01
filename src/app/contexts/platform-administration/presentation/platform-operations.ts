@@ -39,8 +39,7 @@ export class PlatformOperations {
   readonly role = computed(() => this.session()?.role);
   readonly actorId = computed(() => this.session()?.userId);
   private readonly section = inject(ActivatedRoute).snapshot.data['section'] as PlatformSection;
-  readonly demo =
-    !this.iam || ['buildings', 'subscriptions', 'communications'].includes(this.section);
+  readonly demo = !this.iam || ['buildings', 'subscriptions'].includes(this.section);
   readonly mixedOverview = !!this.iam && this.section === 'overview';
   readonly revision = signal(0);
   readonly campaign = signal<SmsCampaign | null>(null);
@@ -56,6 +55,7 @@ export class PlatformOperations {
   readonly notice = signal('');
 
   allowed(action: PlatformAction): boolean {
+    if (this.iam && action === 'sendEmail') return this.role() === 'PLATFORM_ADMIN';
     return canWritePlatform(this.role(), action);
   }
 
@@ -65,6 +65,7 @@ export class PlatformOperations {
     const empty = emptyPlatformSnapshot();
     switch (this.section) {
       case 'users':
+      case 'communications':
         return of(empty);
       case 'support':
         if (this.role() !== 'PLATFORM_ADMIN') return of(empty);
@@ -95,16 +96,18 @@ export class PlatformOperations {
       confirmation?: string;
       preview?: string;
       guidance?: string;
+      onSuccess?: () => void;
     } = {},
   ): void {
     const live = !!this.iam && isIamAction(action);
     const api = live && this.iam ? this.iam : this.api;
     const actorId = this.actorId();
     if (!api || !actorId || !this.allowed(action) || this.busy()) return;
+    const { onSuccess, ...dialogOptions } = options;
     const data: WriteDialogData = {
       title: 'platform.action.' + action,
       fields: options.fields ?? [],
-      ...options,
+      ...dialogOptions,
     };
     this.dialog
       .open<PlatformWriteDialog, WriteDialogData, WriteDialogResult>(PlatformWriteDialog, {
@@ -155,6 +158,7 @@ export class PlatformOperations {
             if (campaign) this.campaign.set(campaign);
             this.revision.update((revision) => revision + 1);
             this.notice.set(live ? 'platform.savedApi' : 'platform.saved');
+            onSuccess?.();
           },
           (error) => {
             if (error instanceof HttpErrorResponse && error.status === 409) {

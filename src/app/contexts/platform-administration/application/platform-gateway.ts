@@ -17,7 +17,10 @@ import {
   WriteAuthorization,
 } from '../domain/platform';
 
-export interface PlatformIamGateway extends Pick<PlatformGateway, 'user' | 'audit' | 'execute'> {
+export interface PlatformIamGateway extends Pick<
+  PlatformGateway,
+  'user' | 'audit' | 'execute' | 'previewSms'
+> {
   directory(query: UserDirectoryQuery): Observable<UserDirectoryPage>;
   usersSummary(): Observable<PlatformSummary['users']>;
   supportAccounts(): Observable<PlatformUser[]>;

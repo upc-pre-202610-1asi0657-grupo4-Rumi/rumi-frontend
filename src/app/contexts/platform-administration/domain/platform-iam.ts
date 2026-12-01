@@ -12,6 +12,8 @@ const iamActions: readonly PlatformAction[] = [
   'anonymize',
   'sendReset',
   'sendInvite',
+  'sendEmail',
+  'sendSms',
 ];
 
 export function isIamAction(action: PlatformAction): boolean {
@@ -60,4 +62,6 @@ export const iamAuditActions = [
   'sendInvite',
   'sendReset',
   'createSupport',
+  'sendEmail',
+  'sendSms',
 ];
