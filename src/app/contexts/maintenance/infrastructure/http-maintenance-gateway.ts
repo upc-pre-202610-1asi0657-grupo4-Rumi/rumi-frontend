@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map, throwError } from 'rxjs';
-import { endpoint, gatewayError } from '../../../core/http/gateway';
-import { FileUpload, MaintenanceGateway } from '../application/maintenance-gateway';
+import { map } from 'rxjs';
+import { endpoint } from '../../../core/http/gateway';
+import { MaintenanceGateway } from '../application/maintenance-gateway';
 import {
   DamageInput,
   DamageReport,
@@ -56,13 +56,5 @@ export class HttpMaintenanceGateway extends MaintenanceGateway {
         status,
       })
       .pipe(map(assembleReport));
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class PendingFileUpload extends FileUpload {
-  readonly available = false;
-  override attach() {
-    return throwError(() => gatewayError(501));
   }
 }
