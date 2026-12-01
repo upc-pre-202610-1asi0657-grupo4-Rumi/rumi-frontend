@@ -95,7 +95,8 @@
     "newResident": "Residente sin edificio",
     "platform": "Admin Rumi",
     "platformSupport": "Soporte Rumi",
-    "resetLink": "Abrir enlace de recuperación de prueba"
+    "resetLink": "Abrir enlace de recuperación de prueba",
+    "enterPassword": "Selecciona una cuenta e ingresa su contraseña para iniciar sesión."
   },
   "errors": {
     "unexpected": "Ocurrió un error. Inténtalo de nuevo.",
