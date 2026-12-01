@@ -23,5 +23,5 @@ export abstract class MaintenanceGateway {
 
 export abstract class FileUpload {
   abstract readonly available: boolean;
-  abstract attach(file: File): Observable<string>;
+  abstract attach(file: File, buildingId: string): Observable<string>;
 }

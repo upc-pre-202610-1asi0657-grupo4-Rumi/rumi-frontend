@@ -33,26 +33,55 @@ npm ci
 npm start -- --configuration gateway
 ```
 
-`npm run start:api` is equivalent. Plain `npm start` continues to use the demo configuration. The frontend reaches the application services through `/api/v1`, proxied to `http://localhost:8080`. In production, serve the SPA with an `index.html` fallback and route `/api/v1` to the gateway on the same origin. The production bundles exclude the demo adapters and accounts.
+`npm run start:api` is equivalent. Plain `npm start` continues to use the demo configuration. The frontend reaches the application services through `/api/v1`, proxied to `http://localhost:8080`. The production build uses real authentication. Platform sections still awaiting T10d display labeled demonstration data.
 
 For local recovery mail, use Mailpit at http://127.0.0.1:8025. The backend reset URL is `http://localhost:4200/reset-password` with the token in the fragment. Set `PASSWORD_RESET_BASE_URL`, `INVITATION_BASE_URL` and `ALERT_APP_URL` to the frontend host for other environments. `/invitacion` is accepted as an alias for `/invitation`.
+
+## Serve the production build
+
+Run `npm ci` and `npm run build` from the repository root. Deploy the contents of **`dist/rumi-frontend/browser/`** at the web root. That folder contains `index.html`, the application bundles and `firebase-messaging-sw.js`.
+
+Serve over HTTPS. Forward `/api/v1/` to the API gateway on the same origin. Serve existing static files directly and fall back to `/index.html` for SPA routes, including signed-out links and Mercado Pago return routes. Serve the Firebase service worker at `/firebase-messaging-sw.js` with the JavaScript MIME type.
+
+Example Nginx server locations, using its standard MIME configuration and a gateway reachable at `rumi-api-gateway:8080`.
+
+```nginx
+root /srv/rumi-frontend/browser;
+
+location /api/v1/ {
+    proxy_pass http://rumi-api-gateway:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location = /firebase-messaging-sw.js {
+    try_files $uri =404;
+    add_header Cache-Control "no-cache";
+}
+
+location / {
+    try_files $uri $uri/ /index.html;
+}
+```
+
+For damage photos, configure the storage endpoint reachable by the browser and allow the frontend origin, `PUT` and the returned signed headers (including `Content-Type`) in storage CORS. Use HTTPS for the storage endpoint in production.
 
 ### Screens and contracts
 
 All application endpoints below are relative to `/api/v1`.
 
-| Screen                          | Gateway routes used                                                                                                                                                                                                          | Demo functionality                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Sign-in, registration, recovery | `POST /authentication/sign-in`, `/authentication/sign-up`, `/authentication/resident-sign-up`, `/authentication/forgot-password`, `/authentication/reset-password` and `/users/me/token`                                     | Demo accounts for all roles                                                              |
-| Building and sensors            | `GET /buildings/{id}`, `POST /buildings`, `GET/POST /buildings/{id}/sensors`, `PATCH /sensors/{id}/status`, `GET /thresholds`, `PUT /thresholds/{sensorId}`                                                                  | Natural frequency and drift on the overview                                              |
-| Invitations                     | `GET/POST /invitations`, `POST /invitations/accept`, `POST /users/me/token`                                                                                                                                                  | Simulated memberships and invitation history                                             |
-| Alerts and alert links          | `GET /alerts`, `GET /alerts/{id}`, `PATCH /alerts/{id}/acknowledge`, `PATCH /alerts/{id}/resolve`                                                                                                                            | Sample alerts                                                                            |
-| Earthquakes                     | `GET /seismic-events/recent?limit=20`. The adapter also implements `GET /seismic-events/latest`.                                                                                                                             | Sample catalog                                                                           |
-| Evacuation and checklist        | `GET /evacuation-plans`, `GET /checklists/templates/current`, `POST /checklists/responses`                                                                                                                                   | Plan editing and checklist results                                                       |
-| Inspections and damage          | `GET/POST /inspections`, `PATCH /inspections/{id}/start`, `PATCH /inspections/{id}/complete`, `GET /damage-reports/board`, `PATCH /damage-reports/{id}/review`. `POST /damage-reports` requires an uploaded photo reference. | Upload and submission of a photo from the resident screen                                |
-| Billing                         | `GET /subscriptions/plans`, `POST /subscriptions`, `GET /subscriptions/{id}`, `GET /subscriptions/{id}/payments`, `POST /subscriptions/{id}/checkout`, `POST /subscriptions/{id}/checkout/confirm`                           | Checkout and payment simulation                                                          |
-| Notification preferences        | `POST /device-tokens` for Web push and `GET/PUT/DELETE /users/me/alert-phone` for emergency SMS consent                                                                                                                      | Browser permission prompt and simulated SMS consent                                      |
-| Platform                        | T10 HTTP adapter                                                                                                                                                                                                             | Directory, subscriptions, buildings, audit, communications and expiring support accounts |
+| Screen                          | Gateway routes used                                                                                                                                                                                           | Demo functionality                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Sign-in, registration, recovery | `POST /authentication/sign-in`, `/authentication/sign-up`, `/authentication/resident-sign-up`, `/authentication/forgot-password`, `/authentication/reset-password` and `/users/me/token`                      | Demo accounts for all roles                                                              |
+| Building and sensors            | `GET /buildings/{id}`, `POST /buildings`, `GET/POST /buildings/{id}/sensors`, `PATCH /sensors/{id}/status`, `GET /thresholds`, `PUT /thresholds/{sensorId}`                                                   | Natural frequency and drift on the overview                                              |
+| Invitations                     | `GET/POST /invitations`, `POST /invitations/accept`, `POST /users/me/token`                                                                                                                                   | Simulated memberships and invitation history                                             |
+| Alerts and alert links          | `GET /alerts`, `GET /alerts/{id}`, `PATCH /alerts/{id}/acknowledge`, `PATCH /alerts/{id}/resolve`                                                                                                             | Sample alerts                                                                            |
+| Earthquakes                     | `GET /seismic-events/recent?limit=20`, `GET /seismic-events/latest`, and `GET /seismic-events?from&to` for both building roles.                                                                               | Sample catalog                                                                           |
+| Evacuation and checklist        | `GET /evacuation-plans`, `GET /checklists/templates/current`, `GET/POST /checklists/responses`.                                                                                                               | Plan editing and checklist results                                                       |
+| Inspections and damage          | `GET/POST /inspections`, `GET /damage-reports/board`, `POST /uploads/presigned`, and `POST /damage-reports` after the signed upload.                                                                          | Simulated photo upload and inspection operations                                         |
+| Billing                         | `GET /subscriptions/plans`, `GET /subscriptions?buildingId={id}`, `POST /subscriptions`, `GET /subscriptions/{id}/payments`, `POST /subscriptions/{id}/checkout`, `POST /subscriptions/{id}/checkout/confirm` | Checkout and payment simulation                                                          |
+| Notification preferences        | `POST /device-tokens` for Web push and `GET/PUT/DELETE /users/me/alert-phone` for emergency SMS consent                                                                                                       | Browser permission prompt and simulated SMS consent                                      |
+| Platform                        | IAM user and support administration, audit, and `POST /platform/communications/email`, `POST /platform/communications/sms/preview`, and `POST /platform/communications/sms`                                   | Directory, subscriptions, buildings, audit, communications and expiring support accounts |
 
 The source of truth is each service’s `docs/openapi.json` on its `develop` branch. The provisional contracts and affected screens are listed in [backend-gaps.md](docs/backend-gaps.md).
 
@@ -62,7 +91,7 @@ Set `PAYMENTS_PROVIDER=mercadopago` and `MERCADOPAGO_CHECKOUT_URL=sandbox` in th
 
 1. Run `npm run start:api` and open Rumi in an incognito window. Register an administrator, add a building and choose the annual plan.
 2. Review the return instructions in Rumi and continue to the hosted Mercado Pago checkout. Use the sandbox buyer flow and the APRO scenario from the [Mercado Pago test purchase guide](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases).
-3. On localhost, select **Volver al sitio** in Mercado Pago. Use the same tab so Rumi can recover the subscription ID. Rumi sends only `payment_id` to the confirmation endpoint and displays the returned subscription status, plan and expiry.
+3. On localhost, select **Volver al sitio** in Mercado Pago. Rumi looks up the subscription by building, including when the return is opened in another tab after signing in. Rumi sends only `payment_id` to the confirmation endpoint and displays the returned subscription status, plan and expiry.
 4. With a pending payment, select **Verificar de nuevo**. A rejected payment offers another checkout. Opening the return route without a payment ID shows the current subscription and offers another checkout when available.
 
 For an active subscription, **Renew with Mercado Pago** opens checkout for the current plan. Choose a different plan after the paid period ends. The **Change plan** and **Cancel subscription** actions are available in demo mode while their API contracts are pending. The confirmation and subscription summary show the date through which the current plan stays active.
@@ -92,7 +121,7 @@ SMS applies only to **CRITICAL** alerts. The demo stores only a masked value and
 - `src/app/shared/` contains shared design tokens and UI. `src/app/shells/` composes the role layouts and routes. Frontend guards guide navigation and the gateway enforces authorization.
 - JWT access tokens live in memory with `sessionStorage` as a same-tab fallback. A script running on the origin could read this storage. Keep token lifetimes short and prevent XSS.
 - Invitation tokens are held in memory during registration and sign-in. The copied link uses a fragment, which is removed when the invitation screen opens. Persisted demo records contain only a hash of the invitation token.
-- Chart.js is called directly by the trend component, which also offers a data table. The seismic page displays the latest 20 IGP reports and links its list to a Leaflet map with OpenStreetMap attribution. Date filters use America/Lima. Administrators query the stored history and residents filter the recent feed locally. The demo uses the 20 reports in the seismic service’s IGP fixture.
+- Chart.js is called directly by the trend component, which also offers a data table. The seismic page displays the latest 20 IGP reports and links its list to a Leaflet map with OpenStreetMap attribution. Date filters use America/Lima. Both building roles query stored history in API mode. The resident demo filters the fixture locally. The demo uses the 20 reports in the seismic service’s IGP fixture.
 
 ## Routes
 

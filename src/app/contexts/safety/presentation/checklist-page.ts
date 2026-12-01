@@ -23,24 +23,20 @@ import { ChecklistResponse } from '../domain/safety';
         @if (resultsResource.state(); as result) {
           @if (result.status === 'ready') {
             <article class="surface-card">
-              @if (result.data; as rows) {
-                @if (rows.length === 0) {
-                  <p>{{ 'safety.noResults' | translate }}</p>
-                }
-                <ul class="data-list">
-                  @for (row of rows; track row.id) {
-                    <li class="stack">
-                      <strong>{{
-                        'safety.itemsCompleted'
-                          | translate: { checked: completed(row), total: row.answers.length }
-                      }}</strong>
-                      <rumi-lima-time [value]="row.submittedAt" />
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p>{{ 'safety.resultsUnavailable' | translate }}</p>
+              @if (result.data.length === 0) {
+                <p>{{ 'safety.noResults' | translate }}</p>
               }
+              <ul class="data-list">
+                @for (row of result.data; track row.id) {
+                  <li class="stack">
+                    <strong>{{
+                      'safety.itemsCompleted'
+                        | translate: { checked: completed(row), total: row.answers.length }
+                    }}</strong>
+                    <rumi-lima-time [value]="row.submittedAt" />
+                  </li>
+                }
+              </ul>
             </article>
           }
         }

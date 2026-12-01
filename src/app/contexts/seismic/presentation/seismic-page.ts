@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, of } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { SessionStore } from '../../../core/auth/session-store';
 import { loadResource } from '../../../core/http/resource';
 import { Languages } from '../../../core/i18n/language';
@@ -48,7 +49,7 @@ export class SeismicPage {
     return state.status === 'ready' ? state.data : null;
   });
   protected readonly historyRange = computed(() =>
-    this.session()?.role === 'ADMINISTRATOR' ? this.range() : null,
+    !environment.useMocks || this.session()?.role === 'ADMINISTRATOR' ? this.range() : null,
   );
   protected readonly history = loadResource(this.historyRange, (range) =>
     range ? this.api.history(range).pipe(map((events) => ({ range, events }))) : of(null),
@@ -69,6 +70,7 @@ export class SeismicPage {
   protected readonly limitedHistory = computed(() => {
     const range = this.range();
     return (
+      environment.useMocks &&
       this.session()?.role === 'RESIDENT' &&
       !!range &&
       beginsBeforeRecent(this.feed()?.events.at(-1), range)

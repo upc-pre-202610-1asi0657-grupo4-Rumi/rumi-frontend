@@ -20,7 +20,9 @@
   @if (operations.demo) {
     <p class="muted">{{ 'platform.communicationDemo' | translate }}</p>
   }
-  @if (mode() === 'email') {
+  @if (mode() === 'email' && !operations.allowed('sendEmail')) {
+    <p class="status-note">{{ 'platform.adminRequired' | translate }}</p>
+  } @else if (mode() === 'email') {
     <div class="communication-grid">
       <div class="stack">
         <h2>{{ 'platform.email.compose' | translate }}</h2>
@@ -43,7 +45,12 @@
               }
             </select>
           </label>
-          @if (!recipients().length) {
+          @if (operations.iam) {
+            <rumi-data-state [state]="recipientLookup.state()" (retry)="recipientLookup.reload()" />
+          }
+          @if (
+            !recipients().length && (!operations.iam || recipientLookup.state().status === 'ready')
+          ) {
             <p class="platform-empty">{{ 'platform.noResults' | translate }}</p>
           }
           <label class="platform-field"

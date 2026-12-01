@@ -4,11 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
-import { switchMap } from 'rxjs';
+import { of, switchMap, tap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { routeBuildingId } from '../../../core/http/building-route';
 import { actionState } from '../../../core/http/resource';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { FileUpload, MaintenanceGateway } from '../application/maintenance-gateway';
+import { validDamagePhoto } from '../domain/damage-photo';
 import { DamageReport } from '../domain/maintenance';
 
 @Component({
@@ -43,11 +45,9 @@ import { DamageReport } from '../domain/maintenance';
           accept="image/jpeg,image/png,image/webp"
           (change)="chooseFile($event)"
         />
-        <p class="muted">
-          {{
-            (upload.available ? 'maintenance.demoPhoto' : 'maintenance.uploadPending') | translate
-          }}
-        </p>
+        @if (demo) {
+          <p class="muted">{{ 'maintenance.demoPhoto' | translate }}</p>
+        }
         @if (invalidPhoto()) {
           <p role="alert">{{ 'maintenance.invalidPhoto' | translate }}</p>
         }
@@ -73,6 +73,7 @@ import { DamageReport } from '../domain/maintenance';
   `,
 })
 export class DamageReportPage {
+  protected readonly demo = environment.useMocks;
   protected readonly upload = inject(FileUpload);
   private readonly api = inject(MaintenanceGateway);
   protected readonly id = routeBuildingId();
@@ -80,6 +81,7 @@ export class DamageReportPage {
   protected readonly file = signal<File | null>(null);
   protected readonly submitted = signal<DamageReport | null>(null);
   protected readonly invalidPhoto = signal(false);
+  private uploaded: { file: File; buildingId: string; url: string } | null = null;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     zone: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     description: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(1000)]],
@@ -88,7 +90,8 @@ export class DamageReportPage {
   protected chooseFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    const valid = !!file && /^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 5_000_000;
+    const valid = !!file && validDamagePhoto(file);
+    this.uploaded = null;
     this.invalidPhoto.set(!!file && !valid);
     this.file.set(valid ? file : null);
   }
@@ -97,12 +100,22 @@ export class DamageReportPage {
     const file = this.file();
     if (!this.upload.available || !file || this.form.invalid || this.submitted()) return;
     const { zone, description } = this.form.getRawValue();
+    const buildingId = this.id();
+    const uploaded = this.uploaded;
+    const photo =
+      uploaded?.file === file && uploaded.buildingId === buildingId
+        ? of(uploaded.url)
+        : this.upload.attach(file, buildingId).pipe(
+            tap((url) => {
+              this.uploaded = { file, buildingId, url };
+            }),
+          );
     this.task.run(
       () =>
-        this.upload.attach(file).pipe(
+        photo.pipe(
           switchMap((url) =>
             this.api.report({
-              buildingId: this.id(),
+              buildingId,
               zone: zone.trim(),
               description: description.trim(),
               photoUrl: url,

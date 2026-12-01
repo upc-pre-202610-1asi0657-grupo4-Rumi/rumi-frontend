@@ -23,17 +23,15 @@ import {
   MaintenanceGateway,
 } from '../../contexts/maintenance/application/maintenance-gateway';
 import { HttpSafetyGateway } from '../../contexts/safety/infrastructure/http-safety-gateway';
-import {
-  HttpMaintenanceGateway,
-  PendingFileUpload,
-} from '../../contexts/maintenance/infrastructure/http-maintenance-gateway';
+import { HttpMaintenanceGateway } from '../../contexts/maintenance/infrastructure/http-maintenance-gateway';
+import { HttpFileUpload } from '../../contexts/maintenance/infrastructure/http-file-upload';
 
 export const operationalProviders: Provider[] = [
   { provide: AlertPhoneGateway, useExisting: HttpAlertPhoneGateway },
   { provide: PushNotifications, useExisting: FirebasePushNotifications },
   { provide: SafetyGateway, useExisting: HttpSafetyGateway },
   { provide: MaintenanceGateway, useExisting: HttpMaintenanceGateway },
-  { provide: FileUpload, useExisting: PendingFileUpload },
+  { provide: FileUpload, useExisting: HttpFileUpload },
   { provide: BuildingGateway, useExisting: HttpBuildingGateway },
   { provide: AlertGateway, useExisting: HttpAlertGateway },
   { provide: BillingGateway, useExisting: HttpBillingGateway },

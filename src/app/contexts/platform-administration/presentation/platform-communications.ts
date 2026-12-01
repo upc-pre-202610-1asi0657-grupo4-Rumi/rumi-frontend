@@ -1,12 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { map, timer } from 'rxjs';
+import { map, of, switchMap, timer } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Languages } from '../../../core/i18n/language';
-import { actionState } from '../../../core/http/resource';
+import { actionState, loadResource } from '../../../core/http/resource';
+import { DataState } from '../../../shared/presentation/data-state';
 import { LimaTime } from '../../../shared/presentation/lima-time';
 import { PlatformGateway } from '../application/platform-gateway';
 import { pdfError, smsLimit } from '../domain/communications';
@@ -20,6 +21,7 @@ import { PlatformOperations } from './platform-operations';
   selector: 'rumi-platform-communications',
   imports: [
     CurrencyPipe,
+    DataState,
     LimaTime,
     MatButtonModule,
     PlatformControl,
@@ -46,7 +48,24 @@ export class PlatformCommunications {
     subject: ['', [Validators.required, Validators.maxLength(150)]],
     body: ['', [Validators.required, Validators.maxLength(5000)]],
   });
+  private readonly recipientQuery = computed(() =>
+    this.operations.iam && this.mode() === 'email' && this.operations.allowed('sendEmail')
+      ? this.emailQuery().trim()
+      : null,
+  );
+  protected readonly recipientLookup = loadResource(this.recipientQuery, (q) => {
+    const iam = this.operations.iam;
+    if (q === null || !iam) return of([]);
+    return timer(250).pipe(
+      switchMap(() => iam.directory({ q, status: 'ACTIVE', page: 0, size: 20 })),
+      map(({ items }) => items),
+    );
+  });
   protected readonly recipients = computed(() => {
+    if (this.operations.iam) {
+      const lookup = this.recipientLookup.state();
+      return lookup.status === 'ready' ? lookup.data : [];
+    }
     const search = searchText(this.emailQuery());
     return (this.operations.snapshot()?.users ?? []).filter(
       (user) => user.email && searchText(user.name + ' ' + user.email).includes(search),
@@ -134,7 +153,11 @@ export class PlatformCommunications {
         body: body.trim(),
         attachment,
       }),
-      { target: this.emailRecipient(), preview: subject.trim() },
+      {
+        target: this.emailRecipient(),
+        preview: subject.trim(),
+        onSuccess: () => this.emailPreview.set(false),
+      },
     );
   }
 
@@ -152,6 +175,11 @@ export class PlatformCommunications {
 
   protected reviewSms(): void {
     if (!this.operations.allowed('sendSms') || this.previewRequest.running()) return;
+    if (
+      this.template() === 'DRILL_SCHEDULED' &&
+      (!this.drillAt() || this.drillAt() < this.minimumDrill())
+    )
+      return;
     const template = this.template();
     const drillAt = this.drillAt();
     const request: SmsTemplateRequest =
@@ -161,7 +189,7 @@ export class PlatformCommunications {
     this.quote.set(null);
     this.operations.campaign.set(null);
     this.previewRequest.run(
-      () => this.api.previewSms(request),
+      () => (this.operations.iam ?? this.api).previewSms(request),
       (quote) => {
         if (template === this.template() && drillAt === this.drillAt()) this.quote.set(quote);
       },
