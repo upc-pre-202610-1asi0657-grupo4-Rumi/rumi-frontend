@@ -72,7 +72,7 @@ export class AuthForm {
   protected readonly registerMode = this.mode === 'administrator' || this.mode === 'resident';
   protected readonly hasPassword = this.mode !== 'forgot';
   protected readonly useMocks = environment.useMocks;
-  protected readonly demos = this.demoAccess?.options ?? [];
+  protected readonly demos = this.demoAccess?.options ?? environment.demoAccounts;
   protected readonly returnQuery = {
     returnUrl: this.route.snapshot.queryParamMap.get('returnUrl'),
     plan: planFromParam(this.route.snapshot.queryParamMap.get('plan')),
@@ -135,11 +135,21 @@ export class AuthForm {
   }
 
   protected fillDemo(id: string): void {
+    if (this.mode !== 'login' || this.working()) return;
     const credentials = this.demoAccess?.credentials(id);
-    if (!credentials) return;
-    this.form.patchValue(credentials);
+    if (credentials) {
+      this.form.patchValue(credentials);
+      this.error.set('');
+      this.host.nativeElement.querySelector<HTMLButtonElement>('button[type=submit]')?.focus();
+      return;
+    }
+
+    const account = environment.demoAccounts.find((option) => option.id === id);
+    if (!account) return;
+    this.form.patchValue({ email: account.email, password: '' });
+    this.passwordVisible.set(false);
     this.error.set('');
-    this.host.nativeElement.querySelector<HTMLButtonElement>('button[type=submit]')?.focus();
+    this.focusField('password');
   }
 
   protected submit(): void {

@@ -142,12 +142,20 @@
     }
   </nav>
 
-  @if (useMocks && mode === 'login' && demos.length > 0) {
+  @if (mode === 'login' && demos.length > 0) {
     <details class="demo-accounts">
       <summary>{{ 'demo.access' | translate }}</summary>
+      @if (!useMocks) {
+        <p class="demo-hint">{{ 'demo.enterPassword' | translate }}</p>
+      }
       <div class="demo-actions">
         @for (account of demos; track account.id) {
-          <button type="button" mat-stroked-button (click)="fillDemo(account.id)">
+          <button
+            type="button"
+            mat-stroked-button
+            [disabled]="working()"
+            (click)="fillDemo(account.id)"
+          >
             {{ account.label | translate }}
           </button>
         }

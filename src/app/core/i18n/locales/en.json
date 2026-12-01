@@ -95,7 +95,8 @@
     "newResident": "Resident without a building",
     "platform": "Rumi Admin",
     "platformSupport": "Rumi Support",
-    "resetLink": "Open demo recovery link"
+    "resetLink": "Open demo recovery link",
+    "enterPassword": "Select an account and enter its password to sign in."
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again.",
