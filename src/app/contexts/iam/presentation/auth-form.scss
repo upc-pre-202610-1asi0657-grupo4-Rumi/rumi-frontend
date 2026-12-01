@@ -61,6 +61,12 @@ form mat-spinner {
   font-size: 0.9rem;
 }
 
+.demo-hint {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .demo-actions {
   display: flex;
   flex-wrap: wrap;

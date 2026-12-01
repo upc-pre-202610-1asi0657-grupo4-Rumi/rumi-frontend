@@ -5,6 +5,10 @@ export interface DemoAccountOption {
   label: string;
 }
 
+export interface DemoLoginOption extends DemoAccountOption {
+  email: string;
+}
+
 export abstract class DemoAccess {
   abstract readonly options: readonly DemoAccountOption[];
   abstract credentials(id: string): Credentials | undefined;
