@@ -1,0 +1,127 @@
+<section class="results-section" aria-labelledby="seismic-results-title">
+  <div class="results-heading">
+    <div>
+      <h2 id="seismic-results-title">{{ 'seismic.results' | translate }}</h2>
+      <p class="muted" role="status">
+        {{ 'seismic.eventCount' | translate: { count: events().length } }}
+      </p>
+    </div>
+    <a class="map-jump" href="#seismic-map-panel">{{ 'seismic.openMap' | translate }}</a>
+  </div>
+  <div class="results-grid">
+    <div class="surface-card event-list">
+      <table class="desktop-events" aria-labelledby="seismic-results-title">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'seismic.reference' | translate }}</th>
+            <th scope="col">{{ 'seismic.magnitude' | translate }}</th>
+            <th scope="col">{{ 'seismic.depth' | translate }}</th>
+            <th scope="col">{{ 'seismic.intensity' | translate }}</th>
+            <th scope="col" aria-sort="descending">{{ 'seismic.dateTime' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of events(); track event.id) {
+            <tr
+              [class.is-selected]="selection()?.id === event.id"
+              [class.has-epicenter]="hasEpicenter(event)"
+              (click)="select(event)"
+              (keydown.enter)="$event.target === $event.currentTarget && select(event)"
+              tabindex="-1"
+            >
+              <th scope="row">
+                @if (hasEpicenter(event)) {
+                  <button
+                    class="event-row-title"
+                    type="button"
+                    [attr.aria-pressed]="selection()?.id === event.id"
+                    (click)="$event.stopPropagation(); select(event)"
+                  >
+                    {{ event.description || ('seismic.unreported' | translate) }}
+                  </button>
+                } @else {
+                  {{ event.description || ('seismic.unreported' | translate) }}
+                }
+                <span class="event-meta"
+                  >{{ event.code || '—' }} · {{ department(event) | translate }}</span
+                >
+              </th>
+              <td><rumi-seismic-magnitude [event]="event" /></td>
+              <td>
+                @if (event.depthKm !== undefined) {
+                  {{ event.depthKm | number: '1.0-1' : languages.locale() }} km
+                } @else {
+                  —
+                }
+                @if (event.depthClass) {
+                  <span class="event-meta">{{ depthClass(event.depthClass) | translate }}</span>
+                }
+              </td>
+              <td>{{ event.intensity || '—' }}</td>
+              <td><rumi-lima-time [value]="event.occurredAt" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <ul class="mobile-events">
+        @for (event of events(); track event.id) {
+          <li>
+            @if (hasEpicenter(event)) {
+              <button
+                type="button"
+                class="mobile-event"
+                [class.is-selected]="selection()?.id === event.id"
+                [attr.aria-pressed]="selection()?.id === event.id"
+                (click)="select(event)"
+              >
+                <ng-container *ngTemplateOutlet="compactEvent; context: { $implicit: event }" />
+              </button>
+            } @else {
+              <div class="mobile-event">
+                <ng-container *ngTemplateOutlet="compactEvent; context: { $implicit: event }" />
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+
+    <section
+      class="surface-card map-panel"
+      id="seismic-map-panel"
+      aria-labelledby="map-title"
+      tabindex="-1"
+    >
+      <div>
+        <h3 id="map-title">{{ 'seismic.map' | translate }}</h3>
+        <p class="muted">{{ 'seismic.mapLegend' | translate }}</p>
+      </div>
+      @if (hasMapPoints()) {
+        <rumi-event-map
+          [events]="events()"
+          [selection]="selection()"
+          (eventSelected)="selected.emit($event)"
+        />
+        <a
+          class="map-report"
+          href="https://www.openstreetmap.org/fixthemap"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ 'seismic.reportMap' | translate }}
+        </a>
+      } @else {
+        <p class="muted">{{ 'seismic.noEpicenters' | translate }}</p>
+      }
+    </section>
+  </div>
+</section>
+
+<ng-template #compactEvent let-event>
+  <span class="mobile-event-main">
+    <strong>{{ event.description || ('seismic.unreported' | translate) }}</strong>
+    <span class="event-meta">{{ event.code || '—' }} · {{ department(event) | translate }}</span>
+    <rumi-lima-time [value]="event.occurredAt" />
+  </span>
+  <rumi-seismic-magnitude [event]="event" />
+</ng-template>

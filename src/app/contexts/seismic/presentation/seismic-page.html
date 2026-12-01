@@ -1,0 +1,132 @@
+<section class="portal-page seismic-page">
+  <header class="portal-heading">
+    <h1>{{ 'seismic.title' | translate }}</h1>
+    <p>{{ 'seismic.information' | translate }}</p>
+  </header>
+
+  @if (feed(); as current) {
+    @if (current.stale) {
+      <p class="status-note feed-status" role="status">
+        @if (current.syncedAt; as lastSync) {
+          {{ 'seismic.staleWithSync' | translate }} <rumi-lima-time [value]="lastSync" />
+        } @else {
+          {{ 'seismic.stale' | translate }} {{ 'seismic.syncUnavailable' | translate }}
+        }
+      </p>
+    } @else if (current.syncedAt; as lastSync) {
+      <p class="muted feed-status">
+        {{ 'seismic.sync' | translate }} <rumi-lima-time [value]="lastSync" />
+      </p>
+    }
+  }
+
+  <section class="surface-card filter-bar" aria-labelledby="seismic-filter-label">
+    <div>
+      <h2 id="seismic-filter-label">{{ 'seismic.filter' | translate }}</h2>
+      <div class="filter-options" role="group" [attr.aria-labelledby]="'seismic-filter-label'">
+        @for (option of presets; track option) {
+          <button
+            type="button"
+            class="filter-button"
+            [attr.aria-pressed]="filter().kind === option"
+            (click)="setFilter({ kind: option })"
+          >
+            {{ 'seismic.preset.' + option | translate }}
+          </button>
+        }
+      </div>
+    </div>
+    <label class="date-control">
+      <span>{{ 'seismic.pickDay' | translate }}</span>
+      <input
+        type="date"
+        #day
+        [max]="maxDay()"
+        [value]="chosenDay()"
+        (change)="chooseDay(day.value)"
+      />
+    </label>
+  </section>
+
+  @if (historyRange()) {
+    <rumi-data-state [state]="history.state()" (retry)="history.reload()" />
+  } @else {
+    <rumi-data-state [state]="recent.state()" (retry)="recent.reload()" />
+  }
+
+  @if (results(); as events) {
+    @if (limitedHistory()) {
+      <p class="status-note" role="status">{{ 'seismic.earlierResident' | translate }}</p>
+    }
+
+    @if (events.length) {
+      <section class="featured-section" aria-labelledby="featured-seismic">
+        <h2 id="featured-seismic">{{ 'seismic.featured' | translate }}</h2>
+        <div class="featured-grid">
+          @for (event of featured(); track event.id) {
+            <article
+              class="surface-card featured-event"
+              [class.is-selected]="selection()?.id === event.id"
+            >
+              <div class="featured-top">
+                <span class="igp-code">{{ event.code || '—' }}</span>
+                <rumi-seismic-magnitude [event]="event" />
+              </div>
+              <h3>
+                @if (hasEpicenter(event)) {
+                  <button
+                    type="button"
+                    class="event-title"
+                    [attr.aria-pressed]="selection()?.id === event.id"
+                    (click)="select(event)"
+                  >
+                    {{ event.description || ('seismic.unreported' | translate) }}
+                  </button>
+                } @else {
+                  {{ event.description || ('seismic.unreported' | translate) }}
+                }
+              </h3>
+              <dl class="featured-details">
+                <div>
+                  <dt>{{ 'seismic.department' | translate }}</dt>
+                  <dd>{{ department(event) | translate }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'seismic.depth' | translate }}</dt>
+                  <dd>
+                    @if (event.depthKm !== undefined) {
+                      {{ event.depthKm | number: '1.0-1' : languages.locale() }} km
+                    }
+                    @if (event.depthClass) {
+                      @if (event.depthKm !== undefined) {
+                        <span aria-hidden="true"> · </span>
+                      }
+                      {{ depthClass(event.depthClass) | translate }}
+                    } @else if (event.depthKm === undefined) {
+                      —
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ 'seismic.intensity' | translate }}</dt>
+                  <dd>{{ event.intensity || '—' }}</dd>
+                </div>
+              </dl>
+              <div class="featured-time"><rumi-lima-time [value]="event.occurredAt" /></div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <rumi-seismic-results
+        [events]="events"
+        [selection]="selection()"
+        (selected)="select($event)"
+      />
+    } @else if (!limitedHistory()) {
+      <p class="surface-card empty-events" role="status">
+        {{ (range() ? 'seismic.emptyDay' : 'seismic.empty') | translate }}
+      </p>
+    }
+  }
+</section>
